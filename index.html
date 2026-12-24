@@ -2,1252 +2,215 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Crazy Kitchen — 3D Restaurant Game</title>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Crazy Kitchen - 5 Levels</title>
   <style>
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
-    html, body {
-      margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-      background: #24150d; color: #fff8f0;
-    }
-    body.pseudo-fullscreen {
-      position: fixed !important; inset: 0 !important; width: 100vw !important; height: 100dvh !important; z-index: 9999;
-    }
-    #game-container { position: fixed; inset: 0; width: 100%; height: 100%; }
-    canvas#game-canvas { display: block; width: 100%; height: 100%; touch-action: none; }
-
-    /* Projected World Bubbles & Popups */
-    #world-ui { position: fixed; inset: 0; pointer-events: none; overflow: hidden; z-index: 10; }
-    .cust-bubble {
-      position: absolute; transform: translate(-50%, -100%);
-      background: rgba(255, 250, 240, 0.96); color: #3a2314;
-      border-radius: 14px; padding: 5px 8px; min-width: 64px;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.38); border: 2px solid #d97706;
-      display: flex; flex-direction: column; align-items: center; gap: 2px;
-      pointer-events: auto; cursor: pointer;
-    }
-    .cust-bubble:active { transform: translate(-50%, -100%) scale(0.92); }
-    .cust-bubble .b-row { display: flex; align-items: center; gap: 3px; font-size: 16px; line-height: 1; font-weight: 900; }
-    .cust-bubble .b-badge { font-size: 10px; font-weight: 900; text-transform: uppercase; }
-    .cust-bubble .p-bar { width: 50px; height: 5px; background: #e5d5c5; border-radius: 4px; overflow: hidden; }
-    .cust-bubble .p-fill { height: 100%; width: 100%; background: #22c55e; transition: width 0.2s linear; }
-    .cust-bubble.cash { border-color: #eab308; background: #fef9c3; animation: bob 0.9s infinite ease-in-out; }
-    .cust-bubble.dirty { border-color: #0ea5e9; background: #e0f2fe; }
-    .cust-bubble.eating { border-color: #16a34a; background: #dcfce7; }
-    .cust-bubble.serve-ready { border-color: #16a34a; background: #bbf7d0; animation: bob 0.7s infinite ease-in-out; }
-
-    .float-text {
-      position: absolute; transform: translate(-50%, -50%);
-      font-weight: 900; font-size: 18px; color: #fde047;
-      text-shadow: 0 2px 6px rgba(0,0,0,0.8); pointer-events: none;
-      animation: floatUp 1.15s ease-out forwards;
-    }
-    .float-text.bad { color: #f87171; }
-    .float-text.good { color: #4ade80; }
-    @keyframes bob { 0%, 100% { transform: translate(-50%, -100%); } 50% { transform: translate(-50%, -112%); } }
-    @keyframes floatUp { 0% { opacity: 1; transform: translate(-50%, -50%) scale(0.92); } 100% { opacity: 0; transform: translate(-50%, -165%) scale(1.15); } }
-
-    /* Top HUD */
-    #hud {
-      position: fixed; inset: 0; pointer-events: none; z-index: 20;
-      display: none; flex-direction: column; justify-content: space-between;
-      padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
-    }
-    .hud-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 6px; }
-    .hud-stats { display: flex; gap: 5px; flex-wrap: wrap; pointer-events: auto; max-width: 62vw; }
-    .pill {
-      background: rgba(43, 29, 20, 0.88); backdrop-filter: blur(6px);
-      border: 1.5px solid rgba(251, 191, 36, 0.5); border-radius: 999px;
-      padding: 4px 9px; display: flex; align-items: center; gap: 4px;
-      font-size: 12px; font-weight: 800; color: #fff8f0;
-    }
-    .pill span.val { color: #fde047; }
-    .hud-btns { display: flex; gap: 5px; pointer-events: auto; flex-wrap: wrap; justify-content: flex-end; max-width: 38vw; }
-    .icon-btn {
-      width: 38px; height: 38px; border-radius: 11px; border: 1.5px solid rgba(251, 191, 36, 0.6);
-      background: rgba(43, 29, 20, 0.9); color: #fff8f0; font-size: 16px;
-      display: flex; align-items: center; justify-content: center; cursor: pointer;
-    }
-    .icon-btn:active { transform: scale(0.92); background: #78350f; }
-    .icon-btn.small-txt { width: auto; padding: 0 8px; font-size: 11px; font-weight: 900; }
-
-    /* Bottom Bar & Next Action Pill */
-    .hud-bottom { display: flex; justify-content: space-between; align-items: flex-end; gap: 8px; }
-    #orders-bar { display: flex; gap: 6px; overflow-x: auto; max-width: 70vw; pointer-events: auto; }
-    .order-card {
-      background: rgba(255, 248, 235, 0.96); color: #3b2314;
-      border: 2px solid #d97706; border-radius: 12px; padding: 5px 9px;
-      display: flex; align-items: center; gap: 5px; flex-shrink: 0;
-      cursor: pointer; font-size: 12px; font-weight: 800;
-    }
-    .order-card.ready { border-color: #16a34a; background: #dcfce7; }
-    #holding-badge {
-      background: linear-gradient(135deg, #f59e0b, #d97706); color: #fff;
-      border: 2px solid #fef08a; border-radius: 14px; padding: 7px 12px;
-      font-size: 12px; font-weight: 900; display: none; align-items: center; gap: 6px;
-      pointer-events: auto; cursor: pointer;
-    }
-    #next-action-pill {
-      position: fixed; bottom: max(60px, calc(env(safe-area-inset-bottom) + 54px));
-      left: 50%; transform: translateX(-50%);
-      background: linear-gradient(135deg, rgba(43, 29, 20, 0.96), rgba(120, 53, 15, 0.96));
-      color: #fde047; border: 2px solid rgba(251, 191, 36, 0.9);
-      border-radius: 999px; padding: 8px 16px; font-size: 12px; font-weight: 900;
-      box-shadow: 0 6px 18px rgba(0,0,0,0.45); pointer-events: auto; cursor: pointer;
-      z-index: 25; white-space: nowrap; max-width: 92vw; overflow: hidden; text-overflow: ellipsis;
-    }
-    #next-action-pill.hidden { opacity: 0; pointer-events: none; }
-
-    /* Overlays */
-    .overlay {
-      position: fixed; inset: 0; z-index: 50; background: rgba(24, 14, 8, 0.8);
-      backdrop-filter: blur(7px); display: flex; align-items: center; justify-content: center; padding: 14px;
-    }
-    .overlay.hidden { display: none; }
-    .card {
-      width: 100%; max-width: 460px; max-height: 92vh; overflow-y: auto;
-      background: linear-gradient(180deg, #fffaf0 0%, #f5e6d3 100%);
-      color: #3a2213; border-radius: 22px; padding: 18px; border: 3px solid #d97706;
-      box-shadow: 0 18px 45px rgba(0,0,0,0.55); text-align: center;
-    }
-    .logo-title { font-size: 28px; font-weight: 900; margin: 0; color: #b45309; }
-    .logo-sub { font-size: 12px; font-weight: 800; color: #78350f; margin: 4px 0 12px; text-transform: uppercase; letter-spacing: 0.8px; }
-    .chef-select { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0 14px; }
-    .chef-option { background: #fff; border: 3px solid #e5d0b8; border-radius: 16px; padding: 12px 8px; cursor: pointer; }
-    .chef-option.selected { border-color: #d97706; background: #fef3c7; }
-    .chef-option .avatar { font-size: 42px; }
-    .chef-option .name { font-weight: 900; font-size: 14px; margin-top: 4px; }
-
-    .btn-primary {
-      width: 100%; padding: 13px 16px; border-radius: 15px; border: none;
-      background: linear-gradient(135deg, #f59e0b 0%, #c2410c 100%);
-      color: #fff; font-size: 16px; font-weight: 900; cursor: pointer;
-    }
-    .btn-secondary {
-      width: 100%; padding: 10px 14px; border-radius: 13px; border: 2px solid #d97706;
-      background: #fff; color: #92400e; font-size: 13px; font-weight: 800; cursor: pointer; margin-top: 8px;
-    }
-    .btn-ad {
-      width: 100%; padding: 11px 14px; border-radius: 13px; border: none;
-      background: linear-gradient(135deg, #10b981, #047857); color: #fff;
-      font-size: 13px; font-weight: 900; cursor: pointer; margin-top: 8px;
-    }
-
-    /* Mini-Game */
-    .mg-stage { background: #2b1d14; border-radius: 16px; padding: 14px; margin: 10px 0; border: 2px solid #b45309; color: #fff8f0; }
-    .mg-step-pill { display: inline-block; background: #d97706; color: #fff; font-size: 11px; font-weight: 900; padding: 3px 10px; border-radius: 999px; margin-bottom: 6px; }
-    .mg-feedback { font-size: 17px; font-weight: 900; min-height: 22px; margin: 6px 0; color: #fde047; }
-    .tawa-wrap { width: 156px; height: 156px; margin: 8px auto; border-radius: 50%; background: radial-gradient(circle, #3f3f46 58%, #18181b 100%); border: 6px solid #71717a; display: flex; align-items: center; justify-content: center; cursor: pointer; touch-action: none; }
-    .batter-circle { border-radius: 50%; background: radial-gradient(circle, #fef3c7, #e7c98f); width: 22%; height: 22%; transition: width 0.08s, height 0.08s; }
-    .timing-bar { width: 100%; height: 26px; background: #1c1917; border-radius: 999px; position: relative; overflow: hidden; border: 2px solid #78716c; margin: 10px 0; }
-    .timing-zone { position: absolute; top: 0; bottom: 0; background: linear-gradient(90deg, #22c55e, #84cc16, #22c55e); }
-    .timing-zone.gold { background: linear-gradient(90deg, #f59e0b, #fde047, #f59e0b); }
-    .timing-marker { position: absolute; top: 0; bottom: 0; width: 8px; background: #fff; transform: translateX(-50%); }
-    .molds-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; max-width: 210px; margin: 8px auto; }
-    .mold-btn { height: 70px; border-radius: 50%; border: 3px solid #a8a29e; background: #44403c; color: #fff; font-size: 26px; font-weight: 900; cursor: pointer; }
-    .mold-btn.filled { background: #fef3c7; border-color: #f59e0b; color: #92400e; }
-    .vada-ring { width: 132px; height: 132px; margin: 8px auto; border-radius: 50%; border: 20px solid #d97706; display: flex; align-items: center; justify-content: center; font-size: 22px; font-weight: 900; color: #fde047; cursor: pointer; }
-
-    /* Tabs & Upgrades */
-    .tabs { display: flex; gap: 6px; margin: 8px 0 12px; }
-    .tab-btn { flex: 1; padding: 8px 6px; border-radius: 10px; border: 2px solid #d97706; background: #fff; color: #78350f; font-size: 12px; font-weight: 900; cursor: pointer; }
-    .tab-btn.active { background: #d97706; color: #fff; }
-    .upgrade-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; background: #fff; border: 2px solid #e5d0b8; border-radius: 12px; padding: 9px 11px; margin-bottom: 7px; text-align: left; }
-    .upgrade-row h4 { margin: 0; font-size: 13px; color: #3a2213; }
-    .upgrade-row p { margin: 2px 0 0; font-size: 11px; color: #78350f; }
-    .btn-buy { padding: 7px 11px; border-radius: 9px; border: none; background: #d97706; color: #fff; font-size: 12px; font-weight: 900; cursor: pointer; }
-    .btn-buy:disabled { background: #d6c5b3; color: #78716c; }
-    .summary-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0; }
-    .sum-box { background: #fff; border-radius: 12px; padding: 9px; border: 2px solid #e5d0b8; }
-    .sum-box .k { font-size: 11px; color: #78350f; font-weight: 700; }
-    .sum-box .v { font-size: 19px; color: #b45309; font-weight: 900; }
-
-    /* Diagnostics Drawer */
-    #diag-panel {
-      position: fixed; right: 10px; top: 58px; width: min(340px, 92vw); max-height: 60vh; overflow-y: auto;
-      background: rgba(15, 23, 42, 0.96); color: #e2e8f0; border: 2px solid #38bdf8;
-      border-radius: 14px; padding: 10px; z-index: 60; font-size: 11px; font-family: monospace;
-      display: none;
-    }
-    #diag-panel.open { display: block; }
-    .diag-pass { color: #4ade80; font-weight: 700; }
-    .diag-fail { color: #f87171; font-weight: 700; }
+    html, body { margin: 0; padding: 0; width: 100%; height: 100%; overflow: hidden; background: #140c08; color: #fff; font-family: system-ui, sans-serif; }
+    #hud { position: fixed; top: 10px; left: 10px; right: 10px; z-index: 10; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+    .pill { background: rgba(20,12,8,.85); border: 1px solid rgba(255,200,120,.35); border-radius: 999px; padding: 6px 12px; font-size: 13px; }
+    button { background: #ff8c1a; color: #140c08; border: 0; border-radius: 999px; padding: 6px 12px; font-weight: 700; cursor: pointer; }
+    #err { display: none; position: fixed; bottom: 16px; left: 12px; right: 12px; z-index: 30; background: #5c1616; border: 1px solid #ff7b7b; padding: 10px 12px; border-radius: 10px; font-size: 12px; }
+    #overlay { position: fixed; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center; background: rgba(15,9,6,.92); }
+    .card { width: min(92vw, 420px); background: #22140d; border: 1px solid rgba(255,200,120,.3); border-radius: 18px; padding: 20px; }
+    .levels { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin: 12px 0 16px; }
+    .lvl-btn { background: #382216; color: #fff; padding: 8px 0; border-radius: 10px; }
+    .lvl-btn.active { background: #ff8c1a; color: #140c08; }
   </style>
 </head>
 <body>
-  <div id="game-container"><canvas id="game-canvas"></canvas></div>
-  <div id="world-ui"></div>
-
   <div id="hud">
-    <div class="hud-top">
-      <div class="hud-stats">
-        <div class="pill">₹ <span class="val" id="hud-coins">0</span></div>
-        <div class="pill">⭐ <span class="val" id="hud-rating">4.5</span></div>
-        <div class="pill">⏱ <span class="val" id="hud-timer">02:00</span></div>
-        <div class="pill">🍽 <span class="val" id="hud-served">0</span></div>
-        <div class="pill">Lv.<span class="val" id="hud-level">1</span></div>
-      </div>
-      <div class="hud-btns">
-        <button class="icon-btn" id="btn-fullscreen" title="Fullscreen">⛶</button>
-        <button class="icon-btn" id="btn-camera" title="Switch Camera">🎥</button>
-        <button class="icon-btn" id="btn-audio" title="Mute / Unmute">🔊</button>
-        <button class="icon-btn small-txt" id="btn-diag" title="Self-Test">TEST</button>
-        <button class="icon-btn" id="btn-pause" title="Pause / Upgrades">⏸</button>
-      </div>
-    </div>
-
-    <div class="hud-bottom">
-      <div id="orders-bar"></div>
-      <div id="holding-badge">🍽 <span id="holding-text"></span></div>
-    </div>
-    <button id="next-action-pill" class="hidden" type="button"></button>
+    <span class="pill" id="ui-lvl">Lv. 1</span>
+    <span class="pill" id="ui-coins">Coins: 120</span>
+    <span class="pill" id="ui-goal">Goal: 0/300</span>
+    <span class="pill" id="ui-status">Ready</span>
+    <button type="button" onclick="CK.toggleFull()">Fullscreen</button>
+    <button type="button" onclick="CK.openLevels()">Levels</button>
   </div>
 
-  <!-- Self-Test / Diagnostics Panel -->
-  <div id="diag-panel">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-      <strong>🧪 Crazy Kitchen Diagnostics</strong>
-      <button id="btn-run-tests" style="background:#0284c7;color:#fff;border:none;border-radius:6px;padding:3px 8px;cursor:pointer;font-weight:700;">Run Checks</button>
-    </div>
-    <div id="diag-results">Tap "Run Checks" to verify dish normalization, Vada/Dosa/Idli serving, billing, and cleaning.</div>
-  </div>
-
-  <!-- Start Overlay -->
-  <div class="overlay" id="start-overlay">
+  <div id="overlay">
     <div class="card">
-      <h1 class="logo-title">🍛 Crazy Kitchen</h1>
-      <div class="logo-sub">3D Indian Breakfast Cafe • Levels 1–4</div>
-      <p style="font-size:12px;color:#5c3a21;margin:0 0 6px;">
-        Tap floor to move • Tap guests to take orders • Cook at glowing stations • Walk near green rings to serve!
-      </p>
-      <div class="chef-select">
-        <div class="chef-option selected" data-gender="male">
-          <div class="avatar">👨‍🍳</div>
-          <div class="name">Male Chef</div>
-        </div>
-        <div class="chef-option" data-gender="female">
-          <div class="avatar">👩‍🍳</div>
-          <div class="name">Female Chef</div>
-        </div>
-      </div>
-      <button class="btn-primary" id="btn-play">▶ PLAY SHIFT</button>
-      <button class="btn-secondary" id="btn-start-fullscreen">⛶ Enter Fullscreen</button>
+      <h2 style="margin:0 0 6px;">Crazy Kitchen</h2>
+      <div style="font-size:13px;opacity:.85;">Select Level (1–5) &amp; start shift</div>
+      <div class="levels" id="lvl-grid"></div>
+      <button type="button" style="width:100%;padding:12px;font-size:15px;" onclick="CK.startShift()">Start Shift</button>
     </div>
   </div>
 
-  <!-- Cooking Mini-Game Overlay -->
-  <div class="overlay hidden" id="minigame-overlay">
-    <div class="card">
-      <div class="mg-step-pill" id="mg-step-pill">Step 1 / 2</div>
-      <h2 style="margin:0;font-size:21px;color:#b45309;" id="mg-title">Masala Dosa</h2>
-      <div class="mg-stage" id="mg-stage"></div>
-      <div class="mg-feedback" id="mg-feedback"></div>
-      <button class="btn-secondary" id="mg-cancel">Cancel Cooking</button>
-    </div>
-  </div>
+  <div id="err"></div>
 
-  <!-- Pause / Upgrades / Missions Overlay -->
-  <div class="overlay hidden" id="pause-overlay">
-    <div class="card">
-      <h2 style="margin:0;color:#b45309;">⏸ Cafe Menu & Upgrades</h2>
-      <div class="logo-sub" id="pause-level-name">Level 1: Breakfast Cafe</div>
-      <div class="tabs">
-        <button class="tab-btn active" data-tab="upgrades">Upgrades</button>
-        <button class="tab-btn" data-tab="missions">Missions</button>
-        <button class="tab-btn" data-tab="ads">Bonus Ads</button>
-      </div>
-      <div id="tab-upgrades"></div>
-      <div id="tab-missions" style="display:none;text-align:left;"></div>
-      <div id="tab-ads" style="display:none;">
-        <p style="font-size:12px;color:#5c3a21;">Simulated AdMob hooks (non-intrusive, optional):</p>
-        <button class="btn-ad" id="btn-pause-reward-ad">🎬 Rewarded Ad Hook (+₹60 Coins)</button>
-      </div>
-      <button class="btn-primary" style="margin-top:8px;" id="btn-resume">▶ RESUME</button>
-      <button class="btn-secondary" id="btn-restart-shift">🔄 Restart Shift</button>
-    </div>
-  </div>
-
-  <!-- End of Shift Summary Overlay -->
-  <div class="overlay hidden" id="summary-overlay">
-    <div class="card">
-      <h2 style="margin:0;color:#b45309;">Shift Complete!</h2>
-      <div class="logo-sub" id="sum-level-info">Level 1: Breakfast Cafe</div>
-      <div class="summary-grid">
-        <div class="sum-box"><div class="k">Coins Earned</div><div class="v" id="sum-coins">₹0</div></div>
-        <div class="sum-box"><div class="k">Tips Earned</div><div class="v" id="sum-tips">₹0</div></div>
-        <div class="sum-box"><div class="k">Guests Served</div><div class="v" id="sum-served">0</div></div>
-        <div class="sum-box"><div class="k">Cafe Rating</div><div class="v" id="sum-rating">4.5 ★</div></div>
-      </div>
-      <div id="summary-upgrades"></div>
-      <button class="btn-ad" id="btn-watch-ad">🎬 Watch Bonus Ad Hook (+₹50 Coins)</button>
-      <button class="btn-primary" style="margin-top:8px;" id="btn-next-shift">▶ START NEXT SHIFT</button>
-    </div>
-  </div>
-
+  <script src="https://unpkg.com/three@0.160.0/build/three.min.js"></script>
   <script>
-    /**********************************************************************
-     * 1. DISH NORMALIZATION & CATALOG
-     **********************************************************************/
-    const DISHES = {
-      dosa: { id: 'dosa', name: 'Masala Dosa', emoji: '🥞', price: 45, station: 'dosa', color: 0xf59e0b, minLevel: 1 },
-      idli: { id: 'idli', name: 'Idli Sambar', emoji: '⚪', price: 35, station: 'idli', color: 0xfef3c7, minLevel: 1 },
-      vada: { id: 'vada', name: 'Medu Vada', emoji: '🍩', price: 40, station: 'vada', color: 0xd97706, minLevel: 1 },
-      poori: { id: 'poori', name: 'Poori Bhaji', emoji: '🫓', price: 50, station: 'vada', color: 0xfbbf24, minLevel: 4 }
-    };
-
-    const DISH_ALIASES = {
-      dosa: 'dosa', masala_dosa: 'dosa', 'masala dosa': 'dosa',
-      idli: 'idli', idli_sambar: 'idli', 'idli sambar': 'idli',
-      vada: 'vada', medu_vada: 'vada', 'medu vada': 'vada',
-      poori: 'poori', poori_bhaji: 'poori', 'poori bhaji': 'poori'
-    };
-
-    // Normalizes dish names/aliases into canonical keys so orders, stations, and serving never mismatch.
-    function normalizeDishKey(raw) {
-      if (!raw) return 'dosa';
-      const k = String(raw).trim().toLowerCase();
-      return DISH_ALIASES[k] || (DISHES[k] ? k : 'dosa');
-    }
-
-    const LEVEL_NAMES = {
-      1: 'Level 1: Breakfast Cafe',
-      2: 'Level 2: Family Restaurant',
-      3: 'Level 3: Premium Restaurant',
-      4: 'Level 4: Multi-Cuisine Cafe'
-    };
-
-    const CUSTOMER_STATE = {
-      ENTERING: 'ENTERING',
-      SEATED: 'SEATED',
-      WAITING_FOOD: 'WAITING_FOOD',
-      EATING: 'EATING',
-      LEAVING: 'LEAVING'
-    };
-
-    const TABLE_STATE = {
-      CLEAN: 'CLEAN',
-      OCCUPIED: 'OCCUPIED',
-      BILL_READY: 'BILL_READY',
-      DIRTY: 'DIRTY'
-    };
-
-    const PERSONALITIES = [
-      { id: 'regular', label: '', patience: 42, tipMult: 1.0, ratingMult: 1.0, shirts: [0x2563eb, 0x059669, 0x9333ea] },
-      { id: 'impatient', label: '⚡', patience: 28, tipMult: 1.35, ratingMult: 1.1, shirts: [0xdc2626, 0xea580c] },
-      { id: 'family', label: '👨‍👩‍👧', patience: 38, tipMult: 1.5, ratingMult: 1.2, shirts: [0x0d9488] },
-      { id: 'vip', label: '👑', patience: 36, tipMult: 2.0, ratingMult: 1.35, shirts: [0xfacc15] },
-      { id: 'critic', label: '🧐', patience: 32, tipMult: 1.45, ratingMult: 2.0, shirts: [0x334155] }
+    const LEVELS = [
+      { id: 1, name: 'Breakfast Cafe', goal: 300, menu: ['dosa', 'idli', 'vada'], spawnSec: 4.5 },
+      { id: 2, name: 'Tiffin Room', goal: 550, menu: ['dosa', 'idli', 'vada', 'poori'], spawnSec: 4.0 },
+      { id: 3, name: 'Heritage Dining', goal: 850, menu: ['dosa', 'idli', 'vada', 'poori', 'uttapam'], spawnSec: 3.6 },
+      { id: 4, name: 'Terrace Kitchen', goal: 1200, menu: ['dosa', 'idli', 'vada', 'poori', 'uttapam', 'biryani'], spawnSec: 3.2 },
+      { id: 5, name: 'Grand Banquet', goal: 1600, menu: ['dosa', 'idli', 'vada', 'poori', 'uttapam', 'biryani'], spawnSec: 2.8 }
     ];
 
-    /**********************************************************************
-     * 2. WEB AUDIO ENGINE
-     **********************************************************************/
-    const Sound = (() => {
-      let ctx = null, muted = false;
-      function ensure() {
-        if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
-        if (ctx.state === 'suspended') ctx.resume();
-      }
-      function tone(freq, dur, type = 'sine', vol = 0.14, slide = 0) {
-        if (muted) return;
+    const CK = (() => {
+      const SAVE_KEY = 'ck_save_v5';
+      const state = { levelId: 1, unlocked: 1, coins: 120, shiftCoins: 0, running: false, spawnTimer: 0, tables: [] };
+
+      function load() {
         try {
-          ensure();
-          const osc = ctx.createOscillator(), gain = ctx.createGain();
-          osc.type = type; osc.frequency.setValueAtTime(freq, ctx.currentTime);
-          if (slide) osc.frequency.exponentialRampToValueAtTime(Math.max(40, freq + slide), ctx.currentTime + dur);
-          gain.gain.setValueAtTime(vol, ctx.currentTime);
-          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
-          osc.connect(gain); gain.connect(ctx.destination); osc.start(); osc.stop(ctx.currentTime + dur);
-        } catch (e) {}
+          const s = JSON.parse(localStorage.getItem(SAVE_KEY) || '{}');
+          if (s.unlocked) state.unlocked = Math.min(5, Math.max(1, s.unlocked));
+          if (typeof s.coins === 'number') state.coins = s.coins;
+        } catch (_) {}
       }
-      function noise(dur = 0.22, vol = 0.08) {
-        if (muted) return;
-        try {
-          ensure();
-          const buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * dur), ctx.sampleRate);
-          const data = buf.getChannelData(0);
-          for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
-          const src = ctx.createBufferSource(); src.buffer = buf;
-          const filter = ctx.createBiquadFilter(); filter.type = 'bandpass'; filter.frequency.value = 1800;
-          const gain = ctx.createGain(); gain.gain.setValueAtTime(vol, ctx.currentTime);
-          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
-          src.connect(filter); filter.connect(gain); gain.connect(ctx.destination); src.start();
-        } catch (e) {}
+      function save() {
+        try { localStorage.setItem(SAVE_KEY, JSON.stringify({ unlocked: state.unlocked, coins: state.coins })); } catch (_) {}
       }
+      function showErr(msg) {
+        const el = document.getElementById('err');
+        el.textContent = 'Error: ' + msg;
+        el.style.display = 'block';
+      }
+      window.addEventListener('error', e => showErr(e.message || 'Runtime error'));
+
+      // Three.js scene with null-safe guards
+      let scene, camera, renderer, chef;
+      const tableMeshes = [];
+      function initThree() {
+        if (!window.THREE) { showErr('Three.js failed to load'); return; }
+        scene = new THREE.Scene();
+        scene.background = new THREE.Color(0x231610);
+        camera = new THREE.PerspectiveCamera(50, innerWidth / innerHeight, 0.1, 100);
+        camera.position.set(0, 11, 12);
+        camera.lookAt(0, 0, 0);
+
+        renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setSize(innerWidth, innerHeight);
+        document.body.appendChild(renderer.domElement);
+
+        scene.add(new THREE.AmbientLight(0xffffff, 0.9));
+        const dir = new THREE.DirectionalLight(0xfff1d6, 1.1);
+        dir.position.set(6, 12, 6);
+        scene.add(dir);
+
+        const floor = new THREE.Mesh(new THREE.PlaneGeometry(18, 14), new THREE.MeshStandardMaterial({ color: 0xead7b7 }));
+        floor.rotation.x = -Math.PI / 2;
+        scene.add(floor);
+
+        chef = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.5, 1.5, 12), new THREE.MeshStandardMaterial({ color: 0x38bdf8 }));
+        chef.position.set(0, 0.75, 3);
+        scene.add(chef);
+
+        for (let i = 0; i < 3; i++) {
+          const x = (i - 1) * 3.4;
+          const t = new THREE.Mesh(new THREE.CylinderGeometry(1.1, 1.1, 0.8, 16), new THREE.MeshStandardMaterial({ color: 0xf8fafc }));
+          t.position.set(x, 0.4, -1.5);
+          scene.add(t);
+          tableMeshes.push(t);
+          state.tables.push({ id: i, state: 'EMPTY', dish: null, timer: 0, mesh: t });
+        }
+
+        addEventListener('resize', () => {
+          if (!camera || !renderer) return;
+          camera.aspect = innerWidth / innerHeight;
+          camera.updateProjectionMatrix();
+          renderer.setSize(innerWidth, innerHeight);
+        });
+      }
+
+      function renderLevelButtons() {
+        const grid = document.getElementById('lvl-grid');
+        grid.innerHTML = '';
+        LEVELS.forEach(l => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.textContent = l.id;
+          b.className = 'lvl-btn' + (l.id === state.levelId ? ' active' : '');
+          b.disabled = l.id > state.unlocked;
+          b.style.opacity = l.id > state.unlocked ? '0.45' : '1';
+          b.onclick = () => { state.levelId = l.id; renderLevelButtons(); updateHud(); };
+          grid.appendChild(b);
+        });
+      }
+
+      function getLevel() { return LEVELS.find(l => l.id === state.levelId) || LEVELS[0]; }
+
+      function updateHud() {
+        const lvl = getLevel();
+        document.getElementById('ui-lvl').textContent = `Lv. ${lvl.id} · ${lvl.name}`;
+        document.getElementById('ui-coins').textContent = `Coins: ${state.coins}`;
+        document.getElementById('ui-goal').textContent = `Goal: ${state.shiftCoins}/${lvl.goal}`;
+        const busy = state.tables.filter(t => t && t.state !== 'EMPTY').length;
+        document.getElementById('ui-status').textContent = state.running ? `Tables: ${busy}/3` : 'Paused';
+      }
+
+      function spawnCustomer() {
+        const lvl = getLevel();
+        const free = state.tables.find(t => t && t.state === 'EMPTY');
+        if (!free) return;
+        free.state = 'SERVED';
+        free.dish = lvl.menu[Math.floor(Math.random() * lvl.menu.length)];
+        free.timer = 3.0;
+        if (free.mesh && free.mesh.material) free.mesh.material.color.setHex(0xfde68a);
+      }
+
+      let last = performance.now();
+      function loop(now) {
+        const dt = Math.min(0.05, (now - last) / 1000);
+        last = now;
+        if (state.running) {
+          const lvl = getLevel();
+          state.spawnTimer += dt;
+          if (state.spawnTimer >= lvl.spawnSec) { state.spawnTimer = 0; spawnCustomer(); }
+          for (const t of state.tables) {
+            if (!t || t.state === 'EMPTY') continue;
+            t.timer -= dt;
+            if (t.timer <= 0) {
+              const payout = 60 + lvl.id * 20;
+              state.coins += payout;
+              state.shiftCoins += payout;
+              t.state = 'EMPTY';
+              t.dish = null;
+              if (t.mesh && t.mesh.material) t.mesh.material.color.setHex(0xf8fafc);
+              save();
+              if (state.shiftCoins >= lvl.goal) {
+                state.running = false;
+                if (lvl.id < 5) state.unlocked = Math.max(state.unlocked, lvl.id + 1);
+                save();
+                document.getElementById('overlay').style.display = 'flex';
+                renderLevelButtons();
+              }
+            }
+          }
+          updateHud();
+        }
+        if (renderer && scene && camera) renderer.render(scene, camera);
+        requestAnimationFrame(loop);
+      }
+
+      load();
+      initThree();
+      renderLevelButtons();
+      updateHud();
+      requestAnimationFrame(loop);
+
       return {
-        toggleMute() { muted = !muted; return muted; },
-        tap() { tone(520, 0.07, 'triangle', 0.11, 110); },
-        ding() { tone(880, 0.13, 'sine', 0.15); setTimeout(() => tone(1174, 0.2, 'sine', 0.13), 85); },
-        sizzle() { noise(0.28, 0.1); },
-        cash() { tone(987, 0.09, 'triangle', 0.14); setTimeout(() => tone(1318, 0.15, 'triangle', 0.15), 75); },
-        mop() { noise(0.2, 0.07); },
-        angry() { tone(180, 0.25, 'sawtooth', 0.11, -60); },
-        good() { tone(660, 0.12, 'triangle', 0.13, 170); }
+        startShift() {
+          state.shiftCoins = 0;
+          state.spawnTimer = getLevel().spawnSec;
+          state.running = true;
+          document.getElementById('overlay').style.display = 'none';
+          updateHud();
+        },
+        openLevels() {
+          state.running = false;
+          renderLevelButtons();
+          document.getElementById('overlay').style.display = 'flex';
+          updateHud();
+        },
+        toggleFull() {
+          const el = document.documentElement;
+          if (!document.fullscreenElement && el.requestFullscreen) el.requestFullscreen().catch(() => {});
+          else if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+        }
       };
     })();
-
-    /**********************************************************************
-     * 3. STATE & PERSISTENCE
-     **********************************************************************/
-    const SAVE_KEY = 'crazy_kitchen_save_v1';
-    const state = {
-      phase: 'start',
-      gender: 'male',
-      coins: 80,
-      shiftCoins: 0,
-      shiftTips: 0,
-      shiftServed: 0,
-      rating: 4.5,
-      level: 1,
-      shiftTime: 120,
-      cameraMode: 'overview',
-      holding: null, // { dishId, quality }
-      orders: [],
-      upgrades: { cookSpeed: 0, chefSpeed: 0, biggerTips: 0, decor: 0 },
-      staffHelper: false,
-      missions: { serveTarget: 5, cleanTarget: 3, cleanedThisShift: 0, claimed: false },
-      spawnTimer: 0.9,
-      adClaimedThisShift: false
-    };
-
-    function saveProgress() {
-      try {
-        localStorage.setItem(SAVE_KEY, JSON.stringify({
-          gender: state.gender, coins: state.coins, rating: state.rating,
-          level: state.level, upgrades: state.upgrades, staffHelper: state.staffHelper
-        }));
-      } catch (e) {}
-    }
-
-    function loadProgress() {
-      try {
-        const raw = localStorage.getItem(SAVE_KEY);
-        if (!raw) return;
-        const d = JSON.parse(raw);
-        if (d.gender) state.gender = d.gender;
-        if (typeof d.coins === 'number') state.coins = d.coins;
-        if (typeof d.rating === 'number') state.rating = d.rating;
-        if (typeof d.level === 'number') state.level = Math.min(4, Math.max(1, d.level));
-        if (d.upgrades) Object.assign(state.upgrades, d.upgrades);
-        if (typeof d.staffHelper === 'boolean') state.staffHelper = d.staffHelper;
-      } catch (e) {}
-    }
-    loadProgress();
-
-    /**********************************************************************
-     * 4. THREE.JS SCENE & ASPECT-AWARE FRAMING
-     **********************************************************************/
-    const canvas = document.getElementById('game-canvas');
-    const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x2d1b11);
-    scene.fog = new THREE.Fog(0x2d1b11, 28, 56);
-
-    const camera = new THREE.PerspectiveCamera(54, window.innerWidth / window.innerHeight, 0.1, 120);
-    const OVERVIEW_LOOK = new THREE.Vector3(0, 0.4, -0.3);
-
-    function computeOverviewPos() {
-      const aspect = window.innerWidth / Math.max(1, window.innerHeight);
-      const distZ = aspect < 0.85 ? 19.5 : aspect < 1.25 ? 15.8 : 14.2;
-      const distY = aspect < 0.85 ? 17.5 : aspect < 1.25 ? 14.5 : 13.0;
-      return new THREE.Vector3(0, distY, distZ);
-    }
-
-    function updateRendererSize() {
-      const w = window.innerWidth;
-      const h = window.innerHeight;
-      camera.aspect = w / Math.max(1, h);
-      camera.updateProjectionMatrix();
-      renderer.setSize(w, h);
-    }
-    updateRendererSize();
-
-    scene.add(new THREE.HemisphereLight(0xfff3d6, 0x8c5a3c, 0.88));
-    const sunLight = new THREE.DirectionalLight(0xffe9c2, 1.05);
-    sunLight.position.set(8, 17, 10);
-    sunLight.castShadow = true;
-    sunLight.shadow.mapSize.set(1024, 1024);
-    const sb = 12;
-    sunLight.shadow.camera.left = -sb; sunLight.shadow.camera.right = sb;
-    sunLight.shadow.camera.top = sb; sunLight.shadow.camera.bottom = -sb;
-    scene.add(sunLight);
-
-    function createTileTexture() {
-      const c = document.createElement('canvas'); c.width = 256; c.height = 256;
-      const ctx = c.getContext('2d');
-      ctx.fillStyle = '#f3dfc1'; ctx.fillRect(0, 0, 256, 256);
-      ctx.fillStyle = '#e6c79c'; ctx.fillRect(0, 0, 128, 128); ctx.fillRect(128, 128, 128, 128);
-      ctx.strokeStyle = '#c89f72'; ctx.lineWidth = 4;
-      ctx.strokeRect(0, 0, 128, 128); ctx.strokeRect(128, 128, 128, 128);
-      const tex = new THREE.CanvasTexture(c);
-      tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.repeat.set(7, 6);
-      return tex;
-    }
-
-    function createMenuTexture() {
-      const c = document.createElement('canvas'); c.width = 512; c.height = 256;
-      const ctx = c.getContext('2d');
-      ctx.fillStyle = '#261710'; ctx.fillRect(0, 0, 512, 256);
-      ctx.strokeStyle = '#b45309'; ctx.lineWidth = 14; ctx.strokeRect(7, 7, 498, 242);
-      ctx.fillStyle = '#fde047'; ctx.font = 'bold 34px sans-serif'; ctx.textAlign = 'center';
-      ctx.fillText('☕ CRAZY KITCHEN CAFE', 256, 54);
-      ctx.fillStyle = '#fff8f0'; ctx.font = 'bold 28px sans-serif'; ctx.textAlign = 'left';
-      ctx.fillText('🥞 Masala Dosa .... ₹45', 42, 112);
-      ctx.fillText('⚪ Idli Sambar .... ₹35', 42, 158);
-      ctx.fillText('🍩 Medu Vada ...... ₹40', 42, 204);
-      return new THREE.CanvasTexture(c);
-    }
-
-    const floorMesh = new THREE.Mesh(new THREE.PlaneGeometry(16, 13), new THREE.MeshStandardMaterial({ map: createTileTexture(), roughness: 0.72 }));
-    floorMesh.rotation.x = -Math.PI / 2; floorMesh.receiveShadow = true; scene.add(floorMesh);
-
-    const raycastFloor = new THREE.Mesh(new THREE.PlaneGeometry(24, 24), new THREE.MeshBasicMaterial({ visible: false, side: THREE.DoubleSide }));
-    raycastFloor.rotation.x = -Math.PI / 2; scene.add(raycastFloor);
-
-    const wallCream = new THREE.MeshStandardMaterial({ color: 0xf7ead4, roughness: 0.9 });
-    const wallTerra = new THREE.MeshStandardMaterial({ color: 0xc2653b, roughness: 0.85 });
-    const backWall = new THREE.Mesh(new THREE.BoxGeometry(16, 4.2, 0.35), wallCream); backWall.position.set(0, 2.1, -6.5); scene.add(backWall);
-    const backDado = new THREE.Mesh(new THREE.BoxGeometry(16, 1.35, 0.42), wallTerra); backDado.position.set(0, 0.68, -6.46); scene.add(backDado);
-    const leftWall = new THREE.Mesh(new THREE.BoxGeometry(0.35, 4.2, 13), wallCream); leftWall.position.set(-8, 2.1, 0); scene.add(leftWall);
-    const rightWall = new THREE.Mesh(new THREE.BoxGeometry(0.35, 4.2, 13), wallCream); rightWall.position.set(8, 2.1, 0); scene.add(rightWall);
-
-    const menuBoard = new THREE.Mesh(new THREE.BoxGeometry(4.6, 2.1, 0.14), new THREE.MeshStandardMaterial({ map: createMenuTexture(), roughness: 0.55 }));
-    menuBoard.position.set(0, 2.65, -6.28); scene.add(menuBoard);
-
-    const decorLights = [];
-    [-4.2, 0, 4.2].forEach(x => {
-      const shade = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.36, 10, 1, true), new THREE.MeshStandardMaterial({ color: 0xb45309, side: THREE.DoubleSide }));
-      shade.position.set(x, 3.85, -1.8); scene.add(shade);
-      const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.14, 8, 8), new THREE.MeshBasicMaterial({ color: 0xfef08a }));
-      bulb.position.set(x, 3.74, -1.8); scene.add(bulb);
-      decorLights.push(shade);
-    });
-
-    const matMesh = new THREE.Mesh(new THREE.BoxGeometry(2.8, 0.04, 1.1), new THREE.MeshStandardMaterial({ color: 0x991b1b }));
-    matMesh.position.set(0, 0.02, 5.9); scene.add(matMesh);
-
-    const counter = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.0, 0.95), new THREE.MeshStandardMaterial({ color: 0x7c431f }));
-    counter.position.set(5.4, 0.5, 4.4); counter.castShadow = true; scene.add(counter);
-
-    const destRingGroup = new THREE.Group();
-    const destOuter = new THREE.Mesh(new THREE.RingGeometry(0.42, 0.56, 32), new THREE.MeshBasicMaterial({ color: 0x22d3ee, transparent: true, opacity: 0.9, side: THREE.DoubleSide }));
-    destOuter.rotation.x = -Math.PI / 2; destRingGroup.add(destOuter);
-    destRingGroup.position.y = 0.05; destRingGroup.visible = false; scene.add(destRingGroup);
-
-    /**********************************************************************
-     * 5. STATIONS & TABLES
-     **********************************************************************/
-    const stations = {};
-    const interactiveHitboxes = [];
-
-    function createStation(id, x, z, glowColor) {
-      const group = new THREE.Group();
-      const base = new THREE.Mesh(new THREE.BoxGeometry(2.4, 1.05, 1.35), new THREE.MeshStandardMaterial({ color: 0xcbd5e1, roughness: 0.35, metalness: 0.45 }));
-      base.position.y = 0.525; base.castShadow = true; group.add(base);
-
-      const glow = new THREE.Mesh(new THREE.RingGeometry(1.15, 1.45, 24), new THREE.MeshBasicMaterial({ color: glowColor, transparent: true, opacity: 0.25, side: THREE.DoubleSide }));
-      glow.rotation.x = -Math.PI / 2; glow.position.y = 0.03; group.add(glow);
-
-      const hitbox = new THREE.Mesh(new THREE.CylinderGeometry(1.75, 1.75, 2.8, 12), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
-      hitbox.position.y = 1.4; hitbox.userData = { interactType: 'station', id };
-      group.add(hitbox); interactiveHitboxes.push(hitbox);
-
-      group.position.set(x, 0, z); scene.add(group);
-      stations[id] = { id, group, glow, standPos: new THREE.Vector3(x, 0, z + 1.55), anchorPos: new THREE.Vector3(x, 1.85, z) };
-    }
-    createStation('dosa', -4.2, -4.6, 0xf59e0b);
-    createStation('idli', 0, -4.6, 0x38bdf8);
-    createStation('vada', 4.2, -4.6, 0xf97316);
-
-    const tables = [];
-    const tableCoords = [
-      { x: -3.6, z: -0.6 }, { x: 3.6, z: -0.6 },
-      { x: -3.6, z: 2.6 }, { x: 3.6, z: 2.6 }
-    ];
-    tableCoords.forEach((tc, idx) => {
-      const group = new THREE.Group();
-      const top = new THREE.Mesh(new THREE.BoxGeometry(1.85, 0.14, 1.45), new THREE.MeshStandardMaterial({ color: 0x8b4513, roughness: 0.55 }));
-      top.position.y = 0.88; top.castShadow = true; group.add(top);
-
-      const cloth = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.155, 1.47), new THREE.MeshStandardMaterial({ color: 0xfef3c7 }));
-      cloth.position.y = 0.88; group.add(cloth);
-
-      const coinPile = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.26, 0.1, 12), new THREE.MeshStandardMaterial({ color: 0xfacc15, metalness: 0.7 }));
-      coinPile.position.set(0.35, 0.99, 0.1); coinPile.visible = false; group.add(coinPile);
-
-      const dirtyPlate = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.26, 0.06, 14), new THREE.MeshStandardMaterial({ color: 0x9ca3af }));
-      dirtyPlate.position.set(-0.25, 0.99, 0.0); dirtyPlate.visible = false; group.add(dirtyPlate);
-
-      const serveRing = new THREE.Mesh(new THREE.RingGeometry(1.35, 1.85, 28), new THREE.MeshBasicMaterial({ color: 0x22c55e, transparent: true, opacity: 0, side: THREE.DoubleSide }));
-      serveRing.rotation.x = -Math.PI / 2; serveRing.position.y = 0.04; group.add(serveRing);
-
-      const hitbox = new THREE.Mesh(new THREE.CylinderGeometry(1.9, 1.9, 2.9, 12), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false }));
-      hitbox.position.set(0, 1.45, 0.35); hitbox.userData = { interactType: 'table', id: idx };
-      group.add(hitbox); interactiveHitboxes.push(hitbox);
-
-      group.position.set(tc.x, 0, tc.z); scene.add(group);
-      tables.push({
-        id: idx, group, pos: new THREE.Vector3(tc.x, 0, tc.z),
-        seatPos: new THREE.Vector3(tc.x, 0, tc.z + 1.02),
-        standPos: new THREE.Vector3(tc.x, 0, tc.z - 1.35),
-        anchorPos: new THREE.Vector3(tc.x, 1.9, tc.z),
-        state: TABLE_STATE.CLEAN, customer: null,
-        pendingCoins: 0, pendingTips: 0, coinPile, dirtyPlate, serveRing
-      });
-    });
-
-    /**********************************************************************
-     * 6. HUMANS (CHEF, CUSTOMERS & OPTIONAL STAFF HELPER)
-     **********************************************************************/
-    function createHuman({ shirtColor = 0xffffff, isChef = false, gender = 'male', personality = 'regular' }) {
-      const root = new THREE.Group();
-      const legMat = new THREE.MeshStandardMaterial({ color: 0x1e293b });
-      const leftLeg = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.62, 0.22), legMat); leftLeg.position.set(-0.14, 0.31, 0);
-      const rightLeg = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.62, 0.22), legMat); rightLeg.position.set(0.14, 0.31, 0);
-      root.add(leftLeg, rightLeg);
-
-      const torso = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.68, 0.32), new THREE.MeshStandardMaterial({ color: isChef ? 0xffffff : shirtColor }));
-      torso.position.set(0, 0.96, 0); torso.castShadow = true; root.add(torso);
-
-      const head = new THREE.Mesh(new THREE.SphereGeometry(0.28, 12, 12), new THREE.MeshStandardMaterial({ color: 0xd9a074 }));
-      head.position.set(0, 1.56, 0); head.castShadow = true; root.add(head);
-
-      if (isChef) {
-        const hat = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.24, 0.25, 12), new THREE.MeshStandardMaterial({ color: gender === 'female' ? 0xfde047 : 0xffffff }));
-        hat.position.set(0, 1.92, 0); root.add(hat);
-      }
-      if (personality === 'vip') {
-        const crown = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.28, 5), new THREE.MeshStandardMaterial({ color: 0xfacc15 }));
-        crown.position.set(0, 1.98, 0); root.add(crown);
-      }
-
-      const heldPlate = new THREE.Group();
-      const pBase = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.28, 0.06, 14), new THREE.MeshStandardMaterial({ color: 0xf8fafc }));
-      const pFood = new THREE.Mesh(new THREE.SphereGeometry(0.18, 10, 8), new THREE.MeshStandardMaterial({ color: 0xf59e0b }));
-      pFood.scale.set(1.2, 0.5, 1.2); pFood.position.y = 0.08;
-      heldPlate.add(pBase, pFood); heldPlate.position.set(0, 1.05, 0.48); heldPlate.visible = false;
-      root.add(heldPlate);
-
-      return { root, leftLeg, rightLeg, head, heldPlate, pFood, target: null, pendingAction: null, walkPhase: 0 };
-    }
-
-    let chef = createHuman({ isChef: true, gender: state.gender });
-    chef.root.position.set(0, 0, -1.6); scene.add(chef.root);
-
-    const helper = createHuman({ isChef: true, gender: 'female' });
-    helper.root.position.set(5.2, 0, 2.6); helper.root.visible = false; scene.add(helper.root);
-
-    function rebuildChef(gender) {
-      const pos = chef.root.position.clone();
-      const vis = chef.heldPlate.visible;
-      scene.remove(chef.root);
-      chef = createHuman({ isChef: true, gender });
-      chef.root.position.copy(pos); chef.heldPlate.visible = vis;
-      scene.add(chef.root);
-    }
-
-    /**********************************************************************
-     * 7. LIFECYCLE & SERVING
-     **********************************************************************/
-    const customers = [];
-    let customerIdCounter = 1;
-    const ENTRANCE_POS = new THREE.Vector3(0, 0, 5.9);
-
-    function setChefHolding(rawDishId, quality = 'good') {
-      const dishId = normalizeDishKey(rawDishId);
-      state.holding = { dishId, quality };
-      chef.heldPlate.visible = true;
-      chef.pFood.material.color.setHex(DISHES[dishId].color);
-    }
-
-    function clearChefHolding() {
-      state.holding = null;
-      chef.heldPlate.visible = false;
-    }
-
-    function deliverDishToTable(table) {
-      if (!table || !table.customer || !state.holding) return false;
-      const cust = table.customer;
-      const heldKey = normalizeDishKey(state.holding.dishId);
-      const orderKey = normalizeDishKey(cust.dishId);
-      if (cust.state !== CUSTOMER_STATE.WAITING_FOOD) return false;
-      if (heldKey !== orderKey) return false;
-
-      cust.foodQuality = state.holding.quality || 'good';
-      cust.state = CUSTOMER_STATE.EATING;
-      cust.eatTimer = 3.6;
-      state.orders = state.orders.filter(o => o.customerId !== cust.id);
-      clearChefHolding();
-      chef.pendingAction = null;
-      table.serveRing.material.opacity = 0;
-      Sound.good();
-      spawnFloatText(table.anchorPos, `${DISHES[orderKey].emoji} Served!`, 'good');
-      updateHUD();
-      return true;
-    }
-
-    function spawnCustomer() {
-      const freeTables = tables.filter(t => t.state === TABLE_STATE.CLEAN);
-      if (freeTables.length === 0) return;
-      const table = freeTables[Math.floor(Math.random() * freeTables.length)];
-      const menuKeys = Object.keys(DISHES).filter(k => DISHES[k].minLevel <= state.level);
-      const dishId = normalizeDishKey(menuKeys[Math.floor(Math.random() * menuKeys.length)]);
-      const pers = PERSONALITIES[Math.floor(Math.random() * PERSONALITIES.length)];
-      const model = createHuman({ shirtColor: pers.shirts[Math.floor(Math.random() * pers.shirts.length)], personality: pers.id });
-      model.root.position.copy(ENTRANCE_POS);
-      scene.add(model.root);
-
-      const cust = {
-        id: customerIdCounter++, model, table, dishId, personality: pers,
-        state: CUSTOMER_STATE.ENTERING, patience: pers.patience, maxPatience: pers.patience,
-        eatTimer: 3.6, foodQuality: 'good', walkPhase: Math.random() * 6
-      };
-      table.state = TABLE_STATE.OCCUPIED; table.customer = cust;
-      customers.push(cust);
-    }
-
-    const worldUI = document.getElementById('world-ui');
-    function projectToScreen(vec3) {
-      const v = vec3.clone().project(camera);
-      return { x: (v.x * 0.5 + 0.5) * window.innerWidth, y: (-v.y * 0.5 + 0.5) * window.innerHeight, visible: v.z < 1 };
-    }
-    function spawnFloatText(vec3, text, cls = '') {
-      const el = document.createElement('div');
-      el.className = 'float-text ' + cls; el.textContent = text;
-      const p = projectToScreen(vec3);
-      el.style.left = p.x + 'px'; el.style.top = p.y + 'px';
-      worldUI.appendChild(el); setTimeout(() => el.remove(), 1150);
-    }
-
-    function renderWorldBubbles() {
-      worldUI.querySelectorAll('.cust-bubble').forEach(el => el.remove());
-      if (state.phase !== 'playing') return;
-      const heldKey = state.holding ? normalizeDishKey(state.holding.dishId) : null;
-
-      customers.forEach(c => {
-        if (![CUSTOMER_STATE.SEATED, CUSTOMER_STATE.WAITING_FOOD, CUSTOMER_STATE.EATING].includes(c.state)) return;
-        const p = projectToScreen(new THREE.Vector3(c.model.root.position.x, 2.35, c.model.root.position.z));
-        if (!p.visible) return;
-        const dish = DISHES[normalizeDishKey(c.dishId)];
-        const canServe = heldKey && c.state === CUSTOMER_STATE.WAITING_FOOD && heldKey === dish.id;
-        const b = document.createElement('div');
-        b.className = 'cust-bubble' + (c.state === CUSTOMER_STATE.EATING ? ' eating' : canServe ? ' serve-ready' : '');
-        b.style.left = p.x + 'px'; b.style.top = p.y + 'px';
-        const pct = Math.max(0, Math.min(100, (c.patience / c.maxPatience) * 100));
-        const color = pct > 55 ? '#22c55e' : pct > 28 ? '#f59e0b' : '#ef4444';
-        b.innerHTML = c.state === CUSTOMER_STATE.EATING
-          ? `<div class="b-row">😋</div><div class="b-badge">Eating</div>`
-          : `<div class="b-row">${c.personality.label}${dish.emoji}</div><div class="b-badge">${c.state === CUSTOMER_STATE.SEATED ? 'ORDER' : canServe ? 'SERVE!' : 'WAIT'}</div><div class="p-bar"><div class="p-fill" style="width:${pct}%;background:${color}"></div></div>`;
-        b.addEventListener('pointerdown', e => { e.stopPropagation(); handleTableInteract(c.table.id); });
-        worldUI.appendChild(b);
-      });
-
-      tables.forEach(t => {
-        if (t.state !== TABLE_STATE.BILL_READY && t.state !== TABLE_STATE.DIRTY) return;
-        const p = projectToScreen(t.anchorPos);
-        if (!p.visible) return;
-        const b = document.createElement('div');
-        b.className = 'cust-bubble ' + (t.state === TABLE_STATE.BILL_READY ? 'cash' : 'dirty');
-        b.style.left = p.x + 'px'; b.style.top = p.y + 'px';
-        b.innerHTML = t.state === TABLE_STATE.BILL_READY
-          ? `<div class="b-row">💰₹${t.pendingCoins + t.pendingTips}</div><div class="b-badge">Collect</div>`
-          : `<div class="b-row">🧹</div><div class="b-badge">Clean</div>`;
-        b.addEventListener('pointerdown', e => { e.stopPropagation(); handleTableInteract(t.id); });
-        worldUI.appendChild(b);
-      });
-    }
-
-    /**********************************************************************
-     * 8. HUD & INTERACTIONS
-     **********************************************************************/
-    let nextActionCallback = null;
-    const nextActionPill = document.getElementById('next-action-pill');
-    nextActionPill.addEventListener('pointerdown', e => { e.stopPropagation(); if (state.phase === 'playing' && nextActionCallback) nextActionCallback(); });
-
-    function updateHUD() {
-      document.getElementById('hud-coins').textContent = state.coins;
-      document.getElementById('hud-rating').textContent = state.rating.toFixed(1);
-      const m = Math.floor(state.shiftTime / 60), s = Math.floor(state.shiftTime % 60);
-      document.getElementById('hud-timer').textContent = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
-      document.getElementById('hud-served').textContent = state.shiftServed;
-      document.getElementById('hud-level').textContent = state.level;
-
-      const heldKey = state.holding ? normalizeDishKey(state.holding.dishId) : null;
-      const bar = document.getElementById('orders-bar');
-      bar.innerHTML = '';
-      state.orders.forEach(o => {
-        const d = DISHES[normalizeDishKey(o.dishId)];
-        const card = document.createElement('div');
-        card.className = 'order-card' + (heldKey === d.id ? ' ready' : '');
-        card.innerHTML = `<span class="emoji">${d.emoji}</span><span>T${o.tableId + 1}</span>`;
-        card.addEventListener('pointerdown', e => { e.stopPropagation(); handleStationInteract(d.station); });
-        bar.appendChild(card);
-      });
-
-      const hb = document.getElementById('holding-badge');
-      if (heldKey) {
-        hb.style.display = 'flex';
-        document.getElementById('holding-text').textContent = `${DISHES[heldKey].emoji} ${DISHES[heldKey].name}`;
-        const match = tables.find(t => t.customer && t.customer.state === CUSTOMER_STATE.WAITING_FOOD && normalizeDishKey(t.customer.dishId) === heldKey);
-        hb.onclick = () => { if (match) handleTableInteract(match.id); };
-      } else {
-        hb.style.display = 'none';
-      }
-
-      Object.values(stations).forEach(st => {
-        const needed = state.orders.some(o => DISHES[normalizeDishKey(o.dishId)].station === st.id);
-        st.glow.material.opacity = needed ? 0.75 : 0.2;
-      });
-
-      if (state.phase === 'playing') {
-        let msg = 'Waiting for guests...';
-        nextActionCallback = null;
-        if (heldKey) {
-          const match = tables.find(t => t.customer && t.customer.state === CUSTOMER_STATE.WAITING_FOOD && normalizeDishKey(t.customer.dishId) === heldKey);
-          if (match) { msg = `🍽 Serve ${DISHES[heldKey].name} → Table ${match.id + 1}`; nextActionCallback = () => handleTableInteract(match.id); }
-          else { msg = `Holding ${DISHES[heldKey].name} — take matching order`; }
-        } else {
-          const wo = tables.find(t => t.customer && t.customer.state === CUSTOMER_STATE.SEATED);
-          if (wo) { msg = `📝 Take Order → Table ${wo.id + 1}`; nextActionCallback = () => handleTableInteract(wo.id); }
-          else if (state.orders.length > 0) {
-            const d = DISHES[normalizeDishKey(state.orders[0].dishId)];
-            msg = `🔥 Cook ${d.name} → ${d.station.toUpperCase()} Station`;
-            nextActionCallback = () => handleStationInteract(d.station);
-          } else {
-            const bd = tables.find(t => t.state === TABLE_STATE.BILL_READY || t.state === TABLE_STATE.DIRTY);
-            if (bd) { msg = bd.state === TABLE_STATE.BILL_READY ? `💰 Collect → Table ${bd.id + 1}` : `🧹 Clean → Table ${bd.id + 1}`; nextActionCallback = () => handleTableInteract(bd.id); }
-          }
-        }
-        nextActionPill.textContent = msg;
-        nextActionPill.classList.remove('hidden');
-      } else {
-        nextActionPill.classList.add('hidden');
-      }
-    }
-
-    const raycaster = new THREE.Raycaster(), pointerNDC = new THREE.Vector2();
-
-    function handleTableInteract(tableId) {
-      if (state.phase !== 'playing') return;
-      const t = tables[tableId]; if (!t) return;
-      Sound.tap();
-      const heldKey = state.holding ? normalizeDishKey(state.holding.dishId) : null;
-      if (t.customer && t.customer.state === CUSTOMER_STATE.WAITING_FOOD && heldKey === normalizeDishKey(t.customer.dishId)) {
-        const dist = Math.hypot(chef.root.position.x - t.pos.x, chef.root.position.z - t.pos.z);
-        if (dist <= 3.2) { deliverDishToTable(t); return; }
-      }
-      chef.target = t.standPos.clone();
-      if (t.state === TABLE_STATE.BILL_READY || t.state === TABLE_STATE.DIRTY) chef.pendingAction = { type: 'clean', ref: t };
-      else if (t.customer && t.customer.state === CUSTOMER_STATE.SEATED) chef.pendingAction = { type: 'takeOrder', ref: t };
-      else if (t.customer && t.customer.state === CUSTOMER_STATE.WAITING_FOOD && heldKey === normalizeDishKey(t.customer.dishId)) chef.pendingAction = { type: 'deliver', ref: t };
-      else chef.pendingAction = null;
-    }
-
-    function handleStationInteract(stationId) {
-      if (state.phase !== 'playing') return;
-      const st = stations[stationId]; if (!st) return;
-      Sound.tap();
-      chef.target = st.standPos.clone();
-      chef.pendingAction = { type: 'cook', ref: st };
-    }
-
-    renderer.domElement.addEventListener('pointerdown', e => {
-      if (state.phase !== 'playing') return;
-      const rect = renderer.domElement.getBoundingClientRect();
-      pointerNDC.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-      pointerNDC.y = -((e.clientY - rect.top) / rect.height) * 2 + 1;
-      raycaster.setFromCamera(pointerNDC, camera);
-      const hits = raycaster.intersectObjects(interactiveHitboxes, false);
-      if (hits.length > 0) {
-        const d = hits[0].object.userData;
-        if (d.interactType === 'table') handleTableInteract(d.id);
-        else handleStationInteract(d.id);
-        return;
-      }
-      const fHits = raycaster.intersectObject(raycastFloor, false);
-      if (fHits.length > 0) {
-        const pt = fHits[0].point;
-        chef.target = new THREE.Vector3(Math.max(-7.5, Math.min(7.5, pt.x)), 0, Math.max(-5.5, Math.min(5.5, pt.z)));
-        chef.pendingAction = null; Sound.tap();
-      }
-    });
-
-    function executeChefAction() {
-      if (!chef.pendingAction) return;
-      const act = chef.pendingAction; chef.pendingAction = null;
-      if (act.type === 'takeOrder') {
-        const t = act.ref;
-        if (t.customer && t.customer.state === CUSTOMER_STATE.SEATED) {
-          t.customer.state = CUSTOMER_STATE.WAITING_FOOD;
-          t.customer.patience = Math.min(t.customer.maxPatience, t.customer.patience + 8);
-          state.orders.push({ customerId: t.customer.id, tableId: t.id, dishId: normalizeDishKey(t.customer.dishId) });
-          Sound.ding(); spawnFloatText(t.anchorPos, 'Order Taken!', 'good'); updateHUD();
-        }
-      } else if (act.type === 'cook') {
-        if (state.holding) { spawnFloatText(new THREE.Vector3(chef.root.position.x, 2.3, chef.root.position.z), 'Deliver first!', 'bad'); return; }
-        startCookingMiniGame(act.ref.id);
-      } else if (act.type === 'deliver') {
-        deliverDishToTable(act.ref);
-      } else if (act.type === 'clean') {
-        const t = act.ref;
-        if (t.state === TABLE_STATE.BILL_READY || t.state === TABLE_STATE.DIRTY) {
-          const total = t.pendingCoins + t.pendingTips;
-          if (total > 0) {
-            state.coins += total; state.shiftCoins += t.pendingCoins; state.shiftTips += t.pendingTips;
-            Sound.cash(); spawnFloatText(t.anchorPos, `+₹${total}`, 'good');
-          } else { Sound.mop(); spawnFloatText(t.anchorPos, 'Clean!', 'good'); }
-          t.pendingCoins = 0; t.pendingTips = 0; t.coinPile.visible = false; t.dirtyPlate.visible = false;
-          t.state = TABLE_STATE.CLEAN; state.missions.cleanedThisShift++; saveProgress(); updateHUD();
-        }
-      }
-    }
-
-    /**********************************************************************
-     * 9. COOKING MINI-GAMES (Dosa, Idli, Vada/Poori)
-     **********************************************************************/
-    const mgOverlay = document.getElementById('minigame-overlay'), mgStage = document.getElementById('mg-stage');
-    const mgTitle = document.getElementById('mg-title'), mgStepPill = document.getElementById('mg-step-pill'), mgFeedback = document.getElementById('mg-feedback');
-    let mgAnim = null;
-
-    function closeMiniGame() {
-      if (mgAnim) { cancelAnimationFrame(mgAnim); mgAnim = null; }
-      mgOverlay.classList.add('hidden');
-      if (state.phase === 'minigame') state.phase = 'playing';
-    }
-    document.getElementById('mg-cancel').onclick = closeMiniGame;
-
-    function finishMiniGame(rawDishId, quality) {
-      if (mgAnim) { cancelAnimationFrame(mgAnim); mgAnim = null; }
-      const dishId = normalizeDishKey(rawDishId);
-      setChefHolding(dishId, quality);
-      Sound.ding();
-      mgFeedback.textContent = quality === 'perfect' ? '🌟 PERFECT!' : quality === 'good' ? '👍 GOOD!' : '🔥 Crispy';
-      setTimeout(() => { closeMiniGame(); updateHUD(); }, 400);
-    }
-
-    function startCookingMiniGame(stationId) {
-      state.phase = 'minigame'; mgFeedback.textContent = ''; mgOverlay.classList.remove('hidden');
-      const bonus = state.upgrades.cookSpeed * 6;
-      const pendingOrder = state.orders.find(o => DISHES[normalizeDishKey(o.dishId)].station === stationId);
-      const targetDish = pendingOrder ? normalizeDishKey(pendingOrder.dishId) : stationId;
-
-      if (stationId === 'dosa') {
-        mgTitle.textContent = '🥞 Masala Dosa'; mgStepPill.textContent = 'Step 1/2 • Spread Batter';
-        let spread = 22;
-        mgStage.innerHTML = `<div class="tawa-wrap" id="dosa-tawa"><div class="batter-circle" id="dosa-batter"></div></div>`;
-        document.getElementById('dosa-tawa').onpointerdown = () => {
-          spread = Math.min(92, spread + 20);
-          const b = document.getElementById('dosa-batter'); b.style.width = spread + '%'; b.style.height = spread + '%';
-          Sound.sizzle();
-          if (spread >= 90) {
-            mgStepPill.textContent = 'Step 2/2 • Flip & Plate';
-            const zStart = 35 - bonus / 2, zW = 28 + bonus;
-            mgStage.innerHTML = `<div class="timing-bar"><div class="timing-zone" style="left:${zStart}%;width:${zW}%;"></div><div class="timing-marker" id="t-mark"></div></div><button class="btn-primary" id="btn-flip">🔄 FLIP & PLATE</button>`;
-            let pos = 0, dir = 1.7; const mark = document.getElementById('t-mark');
-            const tick = () => { pos += dir; if (pos >= 100 || pos <= 0) dir *= -1; mark.style.left = pos + '%'; mgAnim = requestAnimationFrame(tick); };
-            mgAnim = requestAnimationFrame(tick);
-            document.getElementById('btn-flip').onclick = () => finishMiniGame('dosa', (pos >= zStart && pos <= zStart + zW) ? 'perfect' : 'good');
-          }
-        };
-      } else if (stationId === 'idli') {
-        mgTitle.textContent = '⚪ Idli Sambar'; mgStepPill.textContent = 'Step 1/2 • Fill Molds';
-        let filled = 0;
-        mgStage.innerHTML = `<div class="molds-grid"><button class="mold-btn">○</button><button class="mold-btn">○</button><button class="mold-btn">○</button><button class="mold-btn">○</button></div>`;
-        mgStage.querySelectorAll('.mold-btn').forEach(btn => {
-          btn.onclick = () => {
-            if (btn.classList.contains('filled')) return;
-            btn.classList.add('filled'); btn.textContent = '⚪'; filled++; Sound.tap();
-            if (filled === 4) {
-              mgStepPill.textContent = 'Step 2/2 • Steam & Serve';
-              const zStart = 55 - bonus / 2, zW = 26 + bonus;
-              mgStage.innerHTML = `<div class="timing-bar"><div class="timing-zone gold" style="left:${zStart}%;width:${zW}%;"></div><div class="timing-marker" id="s-mark"></div></div><button class="btn-primary" id="btn-steam">♨️ STOP STEAM</button>`;
-              let pos = 0; const mark = document.getElementById('s-mark');
-              const tick = () => { pos = Math.min(100, pos + 1.25); mark.style.left = pos + '%'; if (pos < 100) mgAnim = requestAnimationFrame(tick); else finishMiniGame('idli', 'good'); };
-              mgAnim = requestAnimationFrame(tick);
-              document.getElementById('btn-steam').onclick = () => finishMiniGame('idli', (pos >= zStart && pos <= zStart + zW) ? 'perfect' : 'good');
-            }
-          };
-        });
-      } else {
-        const isPoori = targetDish === 'poori';
-        mgTitle.textContent = isPoori ? '🫓 Poori Bhaji' : '🍩 Medu Vada';
-        mgStepPill.textContent = 'Step 1/2 • Shape & Fry';
-        let taps = 0;
-        mgStage.innerHTML = `<div class="vada-ring" id="vada-ring">0/4</div>`;
-        document.getElementById('vada-ring').onclick = () => {
-          taps++; Sound.tap(); document.getElementById('vada-ring').textContent = `${taps}/4`;
-          if (taps >= 4) {
-            mgStepPill.textContent = 'Step 2/2 • Golden Fry';
-            const zStart = 50 - bonus / 2, zW = 28 + bonus;
-            mgStage.innerHTML = `<div class="timing-bar"><div class="timing-zone gold" style="left:${zStart}%;width:${zW}%;"></div><div class="timing-marker" id="v-mark"></div></div><button class="btn-primary" id="btn-fry">🥢 PLATE</button>`;
-            let pos = 0, dir = 1.5; const mark = document.getElementById('v-mark');
-            const tick = () => { pos += dir; if (pos >= 100 || pos <= 0) dir *= -1; mark.style.left = pos + '%'; mgAnim = requestAnimationFrame(tick); };
-            mgAnim = requestAnimationFrame(tick);
-            document.getElementById('btn-fry').onclick = () => finishMiniGame(targetDish, (pos >= zStart && pos <= zStart + zW) ? 'perfect' : 'good');
-          }
-        };
-      }
-    }
-
-    /**********************************************************************
-     * 10. FULLSCREEN, UPGRADES, MISSIONS & DIAGNOSTICS SELF-TEST
-     **********************************************************************/
-    async function toggleFullscreen() {
-      const el = document.documentElement;
-      const req = el.requestFullscreen || el.webkitRequestFullscreen;
-      const exit = document.exitFullscreen || document.webkitExitFullscreen;
-      const active = document.fullscreenElement || document.webkitFullscreenElement || document.body.classList.contains('pseudo-fullscreen');
-      if (!active) {
-        if (req) {
-          try { await req.call(el); updateRendererSize(); return; } catch (e) {}
-        }
-        document.body.classList.add('pseudo-fullscreen');
-      } else {
-        if (exit) {
-          try { await exit.call(document); } catch (e) {}
-        }
-        document.body.classList.remove('pseudo-fullscreen');
-      }
-      setTimeout(updateRendererSize, 120);
-    }
-
-    function renderUpgradesInto(id) {
-      const box = document.getElementById(id); box.innerHTML = '';
-      const defs = [
-        { k: 'cookSpeed', name: 'Faster Cooking', desc: 'Wider mini-game zones', cost: 50, max: 3 },
-        { k: 'chefSpeed', name: 'Faster Chef', desc: '+18% movement speed', cost: 55, max: 3 },
-        { k: 'biggerTips', name: 'Bigger Tips', desc: '+25% customer tips', cost: 60, max: 3 },
-        { k: 'decor', name: 'Cafe Decor', desc: 'Warm pendant upgrade', cost: 70, max: 2 }
-      ];
-      defs.forEach(u => {
-        const lvl = state.upgrades[u.k] || 0, cost = u.cost + lvl * 40;
-        const row = document.createElement('div'); row.className = 'upgrade-row';
-        row.innerHTML = `<div><h4>${u.name} (Lv.${lvl}/${u.max})</h4><p>${u.desc}</p></div><button class="btn-buy" ${lvl >= u.max || state.coins < cost ? 'disabled' : ''}>${lvl >= u.max ? 'MAX' : `₹${cost}`}</button>`;
-        row.querySelector('button').onclick = () => {
-          if (lvl < u.max && state.coins >= cost) {
-            state.coins -= cost; state.upgrades[u.k]++; Sound.cash(); saveProgress();
-            decorLights.forEach(s => { s.material.color.setHex(state.upgrades.decor >= 1 ? 0xf59e0b : 0xb45309); });
-            updateHUD(); renderUpgradesInto('tab-upgrades'); renderUpgradesInto('summary-upgrades');
-          }
-        };
-        box.appendChild(row);
-      });
-      const staffRow = document.createElement('div'); staffRow.className = 'upgrade-row';
-      staffRow.innerHTML = `<div><h4>Staff Helper</h4><p>${state.staffHelper ? 'Active in cafe' : 'Auto-cleans dirty tables (₹120)'}</p></div><button class="btn-buy" ${state.staffHelper || state.coins < 120 ? 'disabled' : ''}>${state.staffHelper ? 'HIRED' : '₹120'}</button>`;
-      staffRow.querySelector('button').onclick = () => {
-        if (!state.staffHelper && state.coins >= 120) { state.coins -= 120; state.staffHelper = true; helper.root.visible = true; Sound.cash(); saveProgress(); renderUpgradesInto(id); updateHUD(); }
-      };
-      box.appendChild(staffRow);
-    }
-
-    function renderMissions() {
-      const m = state.missions;
-      const done = state.shiftServed >= m.serveTarget && m.cleanedThisShift >= m.cleanTarget;
-      document.getElementById('tab-missions').innerHTML = `
-        <div class="upgrade-row"><div><h4>Serve ${m.serveTarget} Guests</h4><p>Progress: ${state.shiftServed}/${m.serveTarget}</p></div></div>
-        <div class="upgrade-row"><div><h4>Clean ${m.cleanTarget} Tables</h4><p>Progress: ${m.cleanedThisShift}/${m.cleanTarget}</p></div></div>
-        <button class="btn-ad" id="btn-claim-mission" ${!done || m.claimed ? 'disabled' : ''}>${m.claimed ? 'Claimed ✅' : 'Claim Mission (+₹75)'}</button>
-      `;
-      const btn = document.getElementById('btn-claim-mission');
-      if (btn) btn.onclick = () => { m.claimed = true; state.coins += 75; Sound.cash(); saveProgress(); updateHUD(); renderMissions(); };
-    }
-
-    function runSelfTests() {
-      const out = [];
-      const assert = (cond, label) => out.push(`<div class="${cond ? 'diag-pass' : 'diag-fail'}">${cond ? 'PASS' : 'FAIL'}: ${label}</div>`);
-
-      assert(normalizeDishKey('medu_vada') === 'vada', 'Alias medu_vada -> vada');
-      assert(normalizeDishKey('masala_dosa') === 'dosa', 'Alias masala_dosa -> dosa');
-
-      const snapOrders = [...state.orders], snapHolding = state.holding, snapCoins = state.coins, snapServed = state.shiftServed;
-      const t0 = tables[0], prevState = t0.state, prevCust = t0.customer;
-      const mockCust = { id: 99999, table: t0, dishId: 'vada', personality: PERSONALITIES[0], state: CUSTOMER_STATE.WAITING_FOOD, eatTimer: 0.01, foodQuality: 'perfect' };
-      t0.state = TABLE_STATE.OCCUPIED; t0.customer = mockCust;
-      setChefHolding('medu_vada', 'perfect');
-      const served = deliverDishToTable(t0);
-      assert(served && mockCust.state === CUSTOMER_STATE.EATING && state.holding === null, 'Vada delivery clears tray & sets EATING');
-      t0.pendingCoins = 40; t0.pendingTips = 12; t0.state = TABLE_STATE.BILL_READY; t0.customer = null;
-      chef.pendingAction = { type: 'clean', ref: t0 };
-      executeChefAction();
-      assert(t0.state === TABLE_STATE.CLEAN && state.coins === snapCoins + 52, 'Billing & table cleaning awards coins');
-
-      t0.state = prevState; t0.customer = prevCust; t0.pendingCoins = 0; t0.pendingTips = 0;
-      t0.coinPile.visible = false; t0.dirtyPlate.visible = false;
-      state.orders = snapOrders; state.holding = snapHolding; state.coins = snapCoins; state.shiftServed = snapServed;
-      if (state.holding) setChefHolding(state.holding.dishId, state.holding.quality); else clearChefHolding();
-      updateHUD();
-
-      document.getElementById('diag-results').innerHTML = out.join('');
-    }
-
-    document.querySelectorAll('.chef-option').forEach(o => {
-      o.onclick = () => { document.querySelectorAll('.chef-option').forEach(x => x.classList.remove('selected')); o.classList.add('selected'); state.gender = o.dataset.gender; rebuildChef(state.gender); saveProgress(); Sound.tap(); };
-    });
-
-    function startNewShift() {
-      customers.forEach(c => scene.remove(c.model.root)); customers.length = 0;
-      tables.forEach(t => { t.state = TABLE_STATE.CLEAN; t.customer = null; t.pendingCoins = 0; t.pendingTips = 0; t.coinPile.visible = false; t.dirtyPlate.visible = false; t.serveRing.material.opacity = 0; });
-      state.orders = []; clearChefHolding(); chef.root.position.set(0, 0, -1.6); chef.target = null; chef.pendingAction = null; destRingGroup.visible = false;
-      helper.root.visible = state.staffHelper;
-      state.shiftCoins = 0; state.shiftTips = 0; state.shiftServed = 0; state.missions.cleanedThisShift = 0; state.missions.claimed = false;
-      state.shiftTime = 120; state.spawnTimer = 0.7; state.adClaimedThisShift = false; state.phase = 'playing';
-      document.getElementById('start-overlay').classList.add('hidden');
-      document.getElementById('pause-overlay').classList.add('hidden');
-      document.getElementById('summary-overlay').classList.add('hidden');
-      document.getElementById('hud').style.display = 'flex';
-      updateHUD();
-    }
-
-    document.getElementById('btn-play').onclick = () => { Sound.ding(); startNewShift(); };
-    document.getElementById('btn-start-fullscreen').onclick = toggleFullscreen;
-    document.getElementById('btn-fullscreen').onclick = toggleFullscreen;
-    document.getElementById('btn-camera').onclick = () => { state.cameraMode = state.cameraMode === 'overview' ? 'follow' : 'overview'; Sound.tap(); };
-    document.getElementById('btn-audio').onclick = () => { const m = Sound.toggleMute(); document.getElementById('btn-audio').textContent = m ? '🔇' : '🔊'; };
-    document.getElementById('btn-diag').onclick = () => { const p = document.getElementById('diag-panel'); p.classList.toggle('open'); if (p.classList.contains('open')) runSelfTests(); };
-    document.getElementById('btn-run-tests').onclick = runSelfTests;
-
-    document.getElementById('btn-pause').onclick = () => {
-      if (state.phase !== 'playing') return;
-      state.phase = 'paused';
-      document.getElementById('pause-level-name').textContent = LEVEL_NAMES[state.level] || LEVEL_NAMES[1];
-      renderUpgradesInto('tab-upgrades'); renderMissions();
-      document.getElementById('pause-overlay').classList.remove('hidden');
-    };
-    document.querySelectorAll('.tab-btn').forEach(btn => {
-      btn.onclick = () => {
-        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active')); btn.classList.add('active');
-        const tab = btn.dataset.tab;
-        document.getElementById('tab-upgrades').style.display = tab === 'upgrades' ? 'block' : 'none';
-        document.getElementById('tab-missions').style.display = tab === 'missions' ? 'block' : 'none';
-        document.getElementById('tab-ads').style.display = tab === 'ads' ? 'block' : 'none';
-      };
-    });
-    document.getElementById('btn-resume').onclick = () => { document.getElementById('pause-overlay').classList.add('hidden'); state.phase = 'playing'; };
-    document.getElementById('btn-restart-shift').onclick = startNewShift;
-    document.getElementById('btn-pause-reward-ad').onclick = () => { if (!state.adClaimedThisShift) { state.adClaimedThisShift = true; state.coins += 60; Sound.cash(); saveProgress(); updateHUD(); renderUpgradesInto('tab-upgrades'); } };
-    document.getElementById('btn-watch-ad').onclick = e => { if (!state.adClaimedThisShift) { state.adClaimedThisShift = true; state.coins += 50; Sound.cash(); saveProgress(); e.target.disabled = true; e.target.textContent = '✅ +₹50 Claimed'; updateHUD(); } };
-    document.getElementById('btn-next-shift').onclick = () => {
-      if (state.shiftServed >= 3) state.level = Math.min(4, state.level + 1);
-      saveProgress(); startNewShift();
-    };
-
-    /**********************************************************************
-     * 11. MAIN LOOP
-     **********************************************************************/
-    const clock = new THREE.Clock();
-    function animate() {
-      requestAnimationFrame(animate);
-      const dt = Math.min(0.05, clock.getDelta());
-
-      if (state.phase === 'playing') {
-        state.shiftTime -= dt;
-        if (state.shiftTime <= 0) {
-          state.shiftTime = 0; state.phase = 'summary';
-          document.getElementById('sum-level-info').textContent = LEVEL_NAMES[state.level] || LEVEL_NAMES[1];
-          document.getElementById('sum-coins').textContent = '₹' + state.shiftCoins;
-          document.getElementById('sum-tips').textContent = '₹' + state.shiftTips;
-          document.getElementById('sum-served').textContent = state.shiftServed;
-          document.getElementById('sum-rating').textContent = state.rating.toFixed(1) + ' ★';
-          document.getElementById('btn-watch-ad').disabled = false;
-          document.getElementById('btn-watch-ad').textContent = '🎬 Watch Bonus Ad Hook (+₹50 Coins)';
-          renderUpgradesInto('summary-upgrades');
-          document.getElementById('summary-overlay').classList.remove('hidden');
-        }
-
-        state.spawnTimer -= dt;
-        if (state.spawnTimer <= 0) { spawnCustomer(); state.spawnTimer = Math.max(3.6, 6.2 - state.level * 0.5); }
-
-        if (state.staffHelper) {
-          const dirty = tables.find(t => t.state === TABLE_STATE.DIRTY);
-          if (dirty) {
-            const dx = dirty.standPos.x - helper.root.position.x, dz = dirty.standPos.z - helper.root.position.z, dist = Math.hypot(dx, dz);
-            if (dist > 0.3) { helper.root.position.x += (dx / dist) * 4.5 * dt; helper.root.position.z += (dz / dist) * 4.5 * dt; }
-            else { dirty.dirtyPlate.visible = false; dirty.state = TABLE_STATE.CLEAN; state.missions.cleanedThisShift++; }
-          }
-        }
-
-        const speed = 6.6 * (1 + state.upgrades.chefSpeed * 0.18);
-        if (chef.target) {
-          const dx = chef.target.x - chef.root.position.x, dz = chef.target.z - chef.root.position.z, dist = Math.hypot(dx, dz);
-          destRingGroup.visible = true; destRingGroup.position.set(chef.target.x, 0.05, chef.target.z);
-          if (chef.pendingAction && dist <= 2.3) { chef.target = null; destRingGroup.visible = false; executeChefAction(); }
-          else if (dist > 0.12) {
-            const step = Math.min(dist, speed * dt);
-            chef.root.position.x += (dx / dist) * step; chef.root.position.z += (dz / dist) * step;
-            chef.root.rotation.y = Math.atan2(dx, dz);
-            chef.walkPhase += dt * 15;
-            chef.leftLeg.rotation.x = Math.sin(chef.walkPhase) * 0.45; chef.rightLeg.rotation.x = -Math.sin(chef.walkPhase) * 0.45;
-          } else { chef.target = null; destRingGroup.visible = false; executeChefAction(); }
-        } else { destRingGroup.visible = false; chef.leftLeg.rotation.x = chef.rightLeg.rotation.x = 0; }
-
-        for (let i = customers.length - 1; i >= 0; i--) {
-          const c = customers[i];
-          if (c.state === CUSTOMER_STATE.ENTERING) {
-            const dx = c.table.seatPos.x - c.model.root.position.x, dz = c.table.seatPos.z - c.model.root.position.z, dist = Math.hypot(dx, dz);
-            if (dist > 0.15) { c.model.root.position.x += (dx / dist) * 2.9 * dt; c.model.root.position.z += (dz / dist) * 2.9 * dt; c.model.root.rotation.y = Math.atan2(dx, dz); }
-            else { c.state = CUSTOMER_STATE.SEATED; c.model.root.rotation.y = Math.PI; }
-          } else if (c.state === CUSTOMER_STATE.SEATED || c.state === CUSTOMER_STATE.WAITING_FOOD) {
-            c.patience -= dt;
-            if (c.patience <= 0) {
-              c.state = CUSTOMER_STATE.LEAVING; state.orders = state.orders.filter(o => o.customerId !== c.id);
-              c.table.state = TABLE_STATE.DIRTY; c.table.dirtyPlate.visible = true; c.table.customer = null;
-              state.rating = Math.max(1.0, state.rating - 0.25 * c.personality.ratingMult);
-              Sound.angry(); spawnFloatText(c.table.anchorPos, '😠 Left!', 'bad'); updateHUD();
-            }
-          } else if (c.state === CUSTOMER_STATE.EATING) {
-            c.eatTimer -= dt;
-            if (c.eatTimer <= 0) {
-              const d = DISHES[normalizeDishKey(c.dishId)];
-              const qm = c.foodQuality === 'perfect' ? 1.45 : 1.0;
-              c.table.pendingCoins = d.price;
-              c.table.pendingTips = Math.round(d.price * 0.3 * c.personality.tipMult * qm * (1 + state.upgrades.biggerTips * 0.25));
-              c.table.coinPile.visible = true; c.table.dirtyPlate.visible = true;
-              c.table.state = TABLE_STATE.BILL_READY; c.table.customer = null;
-              state.shiftServed++; c.state = CUSTOMER_STATE.LEAVING; saveProgress(); updateHUD();
-            }
-          } else if (c.state === CUSTOMER_STATE.LEAVING) {
-            const dx = ENTRANCE_POS.x - c.model.root.position.x, dz = ENTRANCE_POS.z - c.model.root.position.z, dist = Math.hypot(dx, dz);
-            if (dist > 0.2) { c.model.root.position.x += (dx / dist) * 3.1 * dt; c.model.root.position.z += (dz / dist) * 3.1 * dt; c.model.root.rotation.y = Math.atan2(dx, dz); }
-            else { scene.remove(c.model.root); customers.splice(i, 1); }
-          }
-        }
-
-        const heldKey = state.holding ? normalizeDishKey(state.holding.dishId) : null;
-        const pulse = 0.45 + 0.4 * Math.sin(performance.now() * 0.008);
-        tables.forEach(t => {
-          const match = heldKey && t.customer && t.customer.state === CUSTOMER_STATE.WAITING_FOOD && normalizeDishKey(t.customer.dishId) === heldKey;
-          if (match) {
-            t.serveRing.material.opacity = pulse;
-            const d1 = Math.hypot(chef.root.position.x - t.pos.x, chef.root.position.z - t.pos.z);
-            const d2 = Math.hypot(chef.root.position.x - t.seatPos.x, chef.root.position.z - t.seatPos.z);
-            if (d1 <= 3.2 || d2 <= 3.2) deliverDishToTable(t);
-          } else t.serveRing.material.opacity = 0;
-        });
-
-        updateHUD();
-      }
-
-      if (state.cameraMode === 'overview' || state.phase === 'start') {
-        camera.position.lerp(computeOverviewPos(), 0.08);
-        camera.lookAt(OVERVIEW_LOOK);
-      } else {
-        camera.position.lerp(new THREE.Vector3(chef.root.position.x, 6.2, chef.root.position.z + 6.8), 0.09);
-        camera.lookAt(chef.root.position.x, 1.0, chef.root.position.z - 0.8);
-      }
-
-      renderer.render(scene, camera);
-      renderWorldBubbles();
-    }
-
-    window.addEventListener('resize', updateRendererSize);
-    window.addEventListener('orientationchange', () => setTimeout(updateRendererSize, 150));
-    window.onload = () => { updateRendererSize(); animate(); };
   </script>
 </body>
 </html>
