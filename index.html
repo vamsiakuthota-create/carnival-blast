@@ -1287,6 +1287,8 @@ function spawnCustomer() {
       moveChefTo(cust.table.seatPos.x, cust.table.seatPos.z + 1.15, { type: 'serve', cust, job: cust.job });
     } else if (cust.state === 'bill') {
       moveChefTo(cust.table.seatPos.x, cust.table.seatPos.z + 1.15, { type: 'collect', cust });
+    } else if (cust.state === 'dirty') {
+      moveChefTo(cust.table.seatPos.x, cust.table.seatPos.z + 1.15, { type: 'clean', cust });
     }
   };
 }
@@ -1507,7 +1509,12 @@ renderer.domElement.addEventListener('pointerdown', e => {
   }
   const p = new THREE.Vector3();
   if (ray.ray.intersectPlane(new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), p)) {
-    moveChefTo(p.x, p.z, null);
+    const dirtyCust = customers.find(c => c && c.state === 'dirty' && c.table && Math.hypot(c.table.x - p.x, c.table.z - p.z) < 1.25);
+    if (dirtyCust) {
+      moveChefTo(dirtyCust.table.seatPos.x, dirtyCust.table.seatPos.z + 1.15, { type: 'clean', cust: dirtyCust });
+    } else {
+      moveChefTo(p.x, p.z, null);
+    }
   }
 });
 
@@ -1816,6 +1823,9 @@ function animate(now) {
       c.timer -= dt;
       c.mesh.position.y = .025 + Math.sin(now * .004 + i) * .025;
       if (c.timer <= 0) { c.state = 'bill'; c.mesh.position.y = 0; sfx('bill'); }
+    } else if (c.state === 'dirty') {
+      c.dirtyTimer = (c.dirtyTimer ?? 18) - dt;
+      if (c.dirtyTimer <= 0) removeCustomer(c);
     } else if (c.state === 'leaving') {
       const dx = -8.5 - c.mesh.position.x, dz = -.1 - c.mesh.position.z, d = Math.hypot(dx, dz);
       if (d > .2) {
