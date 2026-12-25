@@ -347,13 +347,53 @@ body{background:radial-gradient(ellipse at 50% 0%,#31546a 0%,#101e2d 55%,#08121d
   </div>
 </div>
 
+<script>
+/* Early UI safety net: this classic script runs even when the 3D module/CDN fails. */
+(function () {
+  function showBootIssue(message) {
+    var panel = document.querySelector('#selector .panel');
+    if (!panel) return;
+    var box = document.getElementById('ckBootIssue');
+    if (!box) {
+      box = document.createElement('div');
+      box.id = 'ckBootIssue';
+      box.style.cssText = 'display:none;margin:10px 0 0;padding:10px 12px;border:1px solid #fb923c;border-radius:12px;background:#3b2118;color:#ffedcf;text-align:left;font:12px/1.45 Arial,sans-serif;overflow-wrap:anywhere';
+      panel.appendChild(box);
+    }
+    box.style.display = 'block';
+    box.innerHTML = '<strong>Game startup issue</strong><div id="ckBootIssueText"></div><div style="margin-top:7px;color:#fcd9a6">Keep this page open and share this message if the game still will not start.</div>';
+    var t = document.getElementById('ckBootIssueText');
+    if (t) t.textContent = String(message || 'The game engine did not finish loading.');
+  }
+  window.__CK_SHOW_BOOT_ISSUE__ = showBootIssue;
+  window.addEventListener('error', function (e) {
+    showBootIssue((e && e.message ? e.message : 'JavaScript error') + (e && e.filename ? ' · ' + e.filename.split('/').pop() + ':' + e.lineno : ''));
+  });
+  window.addEventListener('unhandledrejection', function (e) {
+    var r = e && e.reason;
+    showBootIssue('Startup promise failed: ' + (r && r.message ? r.message : String(r || 'unknown error')));
+  });
+  document.addEventListener('click', function (e) {
+    var start = e.target && e.target.closest ? e.target.closest('#start') : null;
+    if (!start) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    if (typeof window.__CK_START__ === 'function') {
+      try { window.__CK_START__(); }
+      catch (err) { showBootIssue(err && err.message ? err.message : err); }
+    } else {
+      showBootIssue('The 3D game engine has not initialized, so gameplay controls are not ready. Check your internet connection and reload. If this message remains, send a screenshot of this panel.');
+    }
+  }, true);
+})();
+</script>
 <script type="module">
 // Robust Three.js loader: a failed primary CDN must not silently disable every control.
 let THREE;
 const threeSources = [
+  'https://esm.sh/three@0.160.0',
   'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js',
-  'https://unpkg.com/three@0.160.0/build/three.module.js',
-  'https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.module.min.js'
+  'https://unpkg.com/three@0.160.0/build/three.module.js'
 ];
 let threeLoadError = null;
 for (const src of threeSources) {
@@ -364,13 +404,9 @@ if (!THREE) {
   const selector = document.querySelector('#selector');
   const start = document.querySelector('#start');
   if (start) { start.disabled = false; start.textContent = 'RETRY 3D CONNECTION'; start.addEventListener('click', () => location.reload()); }
-  if (selector) {
-    const note = document.createElement('p');
-    note.style.cssText = 'color:#ffd27b;background:#3a2418;padding:10px;border-radius:10px;margin-top:10px';
-    note.textContent = '3D engine could not load. Connect to the internet, then tap RETRY 3D CONNECTION. The game controls were not initialized because the 3D engine is required.';
-    selector.querySelector('.panel')?.appendChild(note);
-  }
-  throw new Error('Unable to load Three.js from available CDNs: ' + (threeLoadError?.message || 'network unavailable'));
+  const message = 'Unable to load Three.js from available CDNs: ' + (threeLoadError?.message || 'network unavailable');
+  if (window.__CK_SHOW_BOOT_ISSUE__) window.__CK_SHOW_BOOT_ISSUE__(message + '. Connect to the internet and reload.');
+  throw new Error(message);
 }
 
 // Single-source dish metadata
@@ -1843,6 +1879,7 @@ function startRestaurant() {
     if (startButton) startButton.disabled = false;
   }
 }
+window.__CK_START__ = startRestaurant;
 document.querySelector('#start').addEventListener('click', startRestaurant);
 
 document.querySelector('#resetSaveBtn').onclick = () => {
@@ -2271,7 +2308,7 @@ function animate(now) {
   renderer.render(scene, camera);
 }
 requestAnimationFrame(animate);
-
+window.__CK_ENGINE_READY__ = true;
 
 
 // Chef Dash: a short, readable power-up that rewards timely activation.
