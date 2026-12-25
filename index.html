@@ -348,7 +348,30 @@ body{background:radial-gradient(ellipse at 50% 0%,#31546a 0%,#101e2d 55%,#08121d
 </div>
 
 <script type="module">
-import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+// Robust Three.js loader: a failed primary CDN must not silently disable every control.
+let THREE;
+const threeSources = [
+  'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js',
+  'https://unpkg.com/three@0.160.0/build/three.module.js',
+  'https://cdnjs.cloudflare.com/ajax/libs/three.js/0.160.0/three.module.min.js'
+];
+let threeLoadError = null;
+for (const src of threeSources) {
+  try { THREE = await import(src); break; }
+  catch (err) { threeLoadError = err; console.warn('Three.js CDN unavailable:', src, err); }
+}
+if (!THREE) {
+  const selector = document.querySelector('#selector');
+  const start = document.querySelector('#start');
+  if (start) { start.disabled = false; start.textContent = 'RETRY 3D CONNECTION'; start.addEventListener('click', () => location.reload()); }
+  if (selector) {
+    const note = document.createElement('p');
+    note.style.cssText = 'color:#ffd27b;background:#3a2418;padding:10px;border-radius:10px;margin-top:10px';
+    note.textContent = '3D engine could not load. Connect to the internet, then tap RETRY 3D CONNECTION. The game controls were not initialized because the 3D engine is required.';
+    selector.querySelector('.panel')?.appendChild(note);
+  }
+  throw new Error('Unable to load Three.js from available CDNs: ' + (threeLoadError?.message || 'network unavailable'));
+}
 
 // Single-source dish metadata
 const DISHES = {
