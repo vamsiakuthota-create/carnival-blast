@@ -13,7 +13,7 @@ canvas{display:block}
 .pill{background:#14232ddd;color:#fff;border:1px solid #ffffff30;border-radius:14px;padding:7px 10px;font-size:11px;font-weight:700;display:flex;align-items:center;gap:5px}
 .pill.challenge{background:#2d2248ee;border-color:#c084fc88;color:#f3e8ff}
 .pill.challenge.done{background:#164a2eee;border-color:#8ef5b5;color:#dcfce7}
-#controls{position:absolute;left:10px;right:10px;bottom:14px;display:flex;justify-content:space-between;gap:6px;z-index:5}
+#controls{position:absolute;left:10px;right:10px;bottom:max(14px, env(safe-area-inset-bottom));display:flex;justify-content:space-between;gap:6px;z-index:5}
 button{border:0;border-radius:12px;padding:10px 12px;background:#f4a62a;color:#1b1b1b;font-weight:800;font-size:11px;box-shadow:0 4px 0 #9c5c13;touch-action:manipulation;cursor:pointer}
 button.secondary{background:#17384b;color:white;box-shadow:0 4px 0 #0a1c28;border:1px solid #ffffff35}
 button.muted{opacity:.7}
@@ -72,6 +72,7 @@ button.muted{opacity:.7}
 #start{flex:1;padding:13px;font-size:14px}
 #resetSaveBtn{padding:13px 10px;font-size:11px;box-shadow:none}
 #toast{position:absolute;left:50%;bottom:74px;transform:translateX(-50%);background:#07131de8;color:white;padding:8px 13px;border-radius:12px;font-size:11.5px;opacity:0;transition:opacity .2s;pointer-events:none;white-space:nowrap;z-index:12;max-width:92%;overflow:hidden;text-overflow:ellipsis}
+@media(max-width:420px){#controls{gap:4px;flex-wrap:wrap;bottom:max(8px,env(safe-area-inset-bottom))}#controls button{padding:9px 8px;font-size:10px}#topbar{left:6px;right:6px;gap:4px}.pill{padding:6px 7px;font-size:10px}#hint{top:74px;max-width:96%;font-size:10px}#kitchenDock{top:102px;gap:5px}.cook-card{padding:6px 8px;font-size:10px}}
 @media(min-width:700px){#controls{max-width:820px;left:50%;right:auto;width:calc(100% - 24px);transform:translateX(-50%)}}
 
 #shiftSummary{display:none;background:#10222e;border:1px solid #ffbd4a66;border-radius:12px;padding:10px 12px;margin-bottom:10px;text-align:left;font-size:11.5px;line-height:1.5}
@@ -198,7 +199,7 @@ button.muted{opacity:.7}
     <div id="tabOps" style="display:none">
       <div class="lvl-meta" style="display:flex;justify-content:space-between;align-items:center">
         <span><strong>Weekend Spice Fest</strong> · 1.25× Tips</span>
-        <button type="button" class="shop-btn" id="adDoubleBtn">Rewarded: +120 Coins</button>
+        <button type="button" class="shop-btn" id="adDoubleBtn">Daily Login: +120 Coins</button>
       </div>
       <div id="missionsBox"></div>
       <div id="achievementsBox" style="margin-top:8px"></div>
@@ -687,6 +688,15 @@ function loadSave() {
     if (Array.isArray(s.ownedAprons)) state.ownedAprons = s.ownedAprons;
     if (s.apron && APRONS[s.apron]) state.apron = s.apron;
     if (typeof s.sound === 'boolean') { state.sound = s.sound; soundEnabled = s.sound; }
+    if (s.venueId && VENUES.some(v => v.id === s.venueId)) state.venueId = s.venueId;
+    if (Array.isArray(s.unlockedVenues)) state.unlockedVenues = s.unlockedVenues.filter(id => VENUES.some(v => v.id === id));
+    if (s.stats && typeof s.stats === 'object') state.stats = { ...state.stats, ...s.stats };
+    if (s.staff && typeof s.staff === 'object') state.staff = { ...state.staff, ...s.staff };
+    if (s.dailyStats && typeof s.dailyStats === 'object') state.dailyStats = { ...state.dailyStats, ...s.dailyStats };
+    if (Array.isArray(s.claimedMissions)) state.claimedMissions = s.claimedMissions;
+    if (Array.isArray(s.claimedAchievements)) state.claimedAchievements = s.claimedAchievements;
+    if (s.dailyDate) state.dailyDate = s.dailyDate;
+    if (s.dailyRewardDate) state.dailyRewardDate = s.dailyRewardDate;
     if (s.gameplayMode === 'cook' || s.gameplayMode === 'serve') gameplayMode = s.gameplayMode;
   } catch (_) {}
 }
@@ -1071,12 +1081,25 @@ state.staff = state.staff || { prepCook: false, server: false, busser: false };
 state.upgrades = { tableLvl: 0, decorLvl: 0, ...(state.upgrades || {}) };
 state.stats = { served: 0, cleaned: 0, vips: 0, rivalWins: 0, ...(state.stats || {}) };
 state.claimedMissions = state.claimedMissions || [];
+state.dailyStats = state.dailyStats || { served: 0, cleaned: 0, vips: 0 };
+state.dailyDate = state.dailyDate || new Date().toLocaleDateString('en-CA');
+state.dailyRewardDate = state.dailyRewardDate || '';
+function refreshDailyState() {
+  const today = new Date().toLocaleDateString('en-CA');
+  if (state.dailyDate !== today) {
+    state.dailyDate = today;
+    state.dailyStats = { served: 0, cleaned: 0, vips: 0 };
+    state.claimedMissions = [];
+    saveGame();
+  }
+}
 state.claimedAchievements = state.claimedAchievements || [];
 
 function getActiveVenue() {
   return VENUES.find(v => v.id === state.venueId) || VENUES[0];
 }
 function renderWorldAndOps() {
+  refreshDailyState();
   const v = getActiveVenue();
   const wb = document.querySelector('#worldBanner');
   if (wb) wb.innerHTML = `<strong>Active: ${v.name} (${v.city})</strong> · Rival: <strong>${v.rival}</strong> (${v.rivalGoal} pts) · Rival Wins: <strong>${state.stats.rivalWins || 0}</strong>`;
@@ -1106,11 +1129,17 @@ function renderWorldAndOps() {
       div.appendChild(btn); wl.appendChild(div);
     });
   }
+  const dailyBtn = document.querySelector('#adDoubleBtn');
+  if (dailyBtn) {
+    const claimedToday = state.dailyRewardDate === new Date().toLocaleDateString('en-CA');
+    dailyBtn.textContent = claimedToday ? 'Collected today ✓' : 'Daily Login: +120 Coins';
+    dailyBtn.disabled = claimedToday;
+  }
   const mb = document.querySelector('#missionsBox');
   if (mb) {
     mb.innerHTML = '<div style="font-size:11.5px;font-weight:800;color:#ffe082;margin-bottom:4px">Daily Missions</div>';
     MISSIONS.forEach(m => {
-      const cur = state.stats[m.key] || 0;
+      const cur = state.dailyStats[m.key] || 0;
       const claimed = state.claimedMissions.includes(m.id);
       const canClaim = !claimed && cur >= m.target;
       const row = document.createElement('div');
@@ -1462,7 +1491,8 @@ function executeAction(action) {
     state.coins += pay;
     shiftCoins += pay;
     state.stats.served = (state.stats.served || 0) + 1;
-    if (cust.isVip) state.stats.vips = (state.stats.vips || 0) + 1;
+    state.dailyStats.served = (state.dailyStats.served || 0) + 1;
+    if (cust.isVip) { state.stats.vips = (state.stats.vips || 0) + 1; state.dailyStats.vips = (state.dailyStats.vips || 0) + 1; }
     cust.state = 'dirty';
     cust.dirtyTimer = 18;
     if (cust.table) {
@@ -1479,6 +1509,7 @@ function executeAction(action) {
     if (!lvl.endless && shiftCoins >= lvl.goal) endShift(true);
   } else if (action.type === 'clean' && cust.state === 'dirty') {
     state.stats.cleaned = (state.stats.cleaned || 0) + 1;
+    state.dailyStats.cleaned = (state.dailyStats.cleaned || 0) + 1;
     sfx('collect');
     spawnPopup(cust.mesh.position, 'CLEANED!', 'good');
     saveGame();
@@ -1544,7 +1575,7 @@ document.querySelector('#start').onclick = () => {
 
 document.querySelector('#resetSaveBtn').onclick = () => {
   try { localStorage.removeItem(SAVE_KEY); } catch (_) {}
-  Object.assign(state, { unlocked: 1, levelId: 1, venueId: 'hyd_tiffin', unlockedVenues: ['hyd_tiffin'], coins: 100, bestEndless: 0, stars: {}, upgrades: { cookLvl: 0, fryLvl: 0, boostLvl: 0, tableLvl: 0, decorLvl: 0 }, staff: { prepCook: false, server: false, busser: false }, ownedThemes: ['classic'], theme: 'classic', ownedAprons: ['classic'], apron: 'classic', sound: true, stats: { served: 0, cleaned: 0, vips: 0, rivalWins: 0 }, claimedMissions: [], claimedAchievements: [] });
+  Object.assign(state, { unlocked: 1, levelId: 1, venueId: 'hyd_tiffin', unlockedVenues: ['hyd_tiffin'], coins: 100, bestEndless: 0, stars: {}, upgrades: { cookLvl: 0, fryLvl: 0, boostLvl: 0, tableLvl: 0, decorLvl: 0 }, staff: { prepCook: false, server: false, busser: false }, ownedThemes: ['classic'], theme: 'classic', ownedAprons: ['classic'], apron: 'classic', sound: true, stats: { served: 0, cleaned: 0, vips: 0, rivalWins: 0 }, claimedMissions: [], claimedAchievements: [], dailyStats: { served: 0, cleaned: 0, vips: 0 }, dailyDate: new Date().toLocaleDateString('en-CA'), dailyRewardDate: '' });
   soundEnabled = true;
   gameplayMode = 'serve';
   document.querySelectorAll('.mode-btn').forEach(q => q.classList.toggle('selected', q.dataset.mode === gameplayMode));
@@ -1709,9 +1740,11 @@ function projectBubbles() {
 }
 
 loadSave();
+refreshDailyState();
 document.querySelectorAll('.mode-btn').forEach(q => q.classList.toggle('selected', q.dataset.mode === gameplayMode));
 applyCosmetics();
 renderLevelPicker();
+renderWorldAndOps();
 updateHud();
 
 let last = performance.now();
@@ -1935,8 +1968,14 @@ requestAnimationFrame(animate);
 
 
 document.querySelector('#adDoubleBtn')?.addEventListener('click', () => {
+  refreshDailyState();
+  const today = new Date().toLocaleDateString('en-CA');
+  if (state.dailyRewardDate === today) { toast('Daily login reward already collected!'); return; }
+  state.dailyRewardDate = today;
   state.coins += 120; saveGame(); sfx('buy'); renderWorldAndOps(); updateHud();
-  toast('Rewarded bonus: +120 coins!');
+  toast('Daily login reward: +120 coins!');
+  document.querySelector('#adDoubleBtn').textContent = 'Collected today ✓';
+  document.querySelector('#adDoubleBtn').disabled = true;
 });
 document.querySelector('#exportSaveBtn')?.addEventListener('click', () => {
   const ta = document.querySelector('#saveJsonArea');
@@ -1953,6 +1992,9 @@ document.querySelector('#importSaveBtn')?.addEventListener('click', () => {
     toast('Save restored!');
   } catch (_) { toast('Invalid JSON'); }
 });
+
+addEventListener('pagehide', saveGame);
+document.addEventListener('visibilitychange', () => { if (document.hidden) saveGame(); });
 
 addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight;
