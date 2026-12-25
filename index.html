@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Crazy Kitchen 3D — 5 Levels + Endless</title>
+<title>Crazy Kitchen 3D — Restaurant Empire</title>
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101820;font-family:Arial,sans-serif;touch-action:none}
@@ -123,11 +123,111 @@ button.muted{opacity:.7}
 .mission-row{background:#10222e;border:1px solid #ffffff22;border-radius:10px;padding:8px 10px;margin-bottom:6px;display:flex;justify-content:space-between;align-items:center;font-size:11px}
 .badge-pill{background:#29495c;color:#ffe082;border-radius:8px;padding:3px 7px;font-size:10px;font-weight:800}
 
+
+/* ===== CRAZY KITCHEN VISUAL REFRESH ===== */
+:root{--gold:#ffc65c;--ink:#101a27;--glass:rgba(9,22,34,.86);--mint:#73e6b0}
+html,body{background:#0b1520}
+#game:after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(5,14,25,.26),transparent 22%,transparent 72%,rgba(5,14,25,.34));z-index:1}
+#topbar{top:max(9px,env(safe-area-inset-top));left:10px;right:10px;gap:7px;justify-content:center;filter:drop-shadow(0 5px 12px #0007)}
+.pill{background:linear-gradient(135deg,rgba(10,25,39,.94),rgba(24,49,65,.88));border:1px solid rgba(255,255,255,.19);border-radius:999px;padding:8px 12px;font-size:11px;letter-spacing:.15px;backdrop-filter:blur(10px);box-shadow:0 5px 16px #0003}
+.pill:first-child{border-color:#ffc65c99;color:#ffe3a2}
+.pill.challenge{background:linear-gradient(120deg,#42235eee,#261c45ee);border-color:#c084fc99}
+.pill.streak{background:linear-gradient(120deg,#65330fee,#35200fee);border-color:#fb923c99}
+#hint{top:55px;background:rgba(7,19,31,.82);border:1px solid #ffffff25;border-radius:999px;padding:7px 14px;font-size:11px;box-shadow:0 6px 18px #0004;backdrop-filter:blur(8px)}
+#kitchenDock{top:91px;gap:8px;max-width:min(96%,760px)}
+.cook-card{background:linear-gradient(145deg,rgba(12,34,49,.97),rgba(24,55,69,.96));border:1px solid #ffd27b99;border-radius:13px;padding:8px 12px;box-shadow:0 7px 18px #0005;backdrop-filter:blur(8px)}
+.cook-card.ready{background:linear-gradient(145deg,#145a3b,#1b8050);box-shadow:0 0 18px #34d39955}
+#controls{left:10px;right:10px;bottom:max(12px,env(safe-area-inset-bottom));align-items:center;filter:drop-shadow(0 6px 12px #0005)}
+#controls button{border-radius:13px;padding:11px 13px;font-size:11px;letter-spacing:.15px;transition:transform .12s,filter .12s}
+#controls button:active,.shop-btn:active,.tab-btn:active{transform:translateY(2px);filter:brightness(1.12)}
+button{background:linear-gradient(180deg,#ffd16f,#f3a52c);box-shadow:0 4px 0 #9c5c13,0 7px 15px #0003}
+button.secondary{background:linear-gradient(180deg,#25475c,#142e40);box-shadow:0 4px 0 #081b28;border:1px solid #ffffff35}
+#selector{background:radial-gradient(ellipse at 50% 8%,rgba(44,92,111,.84),rgba(4,12,22,.97) 65%);backdrop-filter:blur(7px);padding:clamp(8px,2.5vw,22px)}
+.panel{width:min(520px,100%);background:linear-gradient(155deg,rgba(29,52,66,.98),rgba(12,28,40,.98));border:1px solid #ffffff35;border-radius:24px;padding:clamp(14px,3vw,22px);box-shadow:0 25px 80px #0009,inset 0 1px #ffffff25;position:relative}
+.panel:before{content:"✦  FRESH • FAST • FUN  ✦";display:block;color:#ffd780;font-size:9px;letter-spacing:2.2px;font-weight:900;margin:0 0 7px}
+.panel h1{font-size:clamp(26px,6vw,34px);letter-spacing:.5px;text-shadow:0 3px 0 #7a401b,0 7px 20px #0008;color:#fff4d8}
+.panel>p{font-size:12px;color:#c9dce5}
+.tabs{gap:5px;overflow-x:auto;padding-bottom:3px}
+.tab-btn{min-width:max-content;border-radius:999px;padding:9px 11px;background:#0c202d;border-color:#ffffff20}
+.tab-btn.active{background:linear-gradient(180deg,#ffda83,#f5ad37);box-shadow:0 3px 12px #f59e0b44}
+.choice,.mode-btn,.lvl-btn{border-radius:14px;transition:.15s ease}
+.choice{background:linear-gradient(145deg,#29495a,#1a3546);border-color:#668596}
+.choice.selected{background:linear-gradient(145deg,#3a5966,#274557);border-color:#ffd16f;box-shadow:0 0 0 2px #ffbd4a33,inset 0 0 20px #ffc65c12}
+.lvl-btn{min-height:48px;background:linear-gradient(145deg,#29495a,#1b3546)}
+.lvl-btn.active{background:linear-gradient(145deg,#ffda83,#efa32b);box-shadow:0 4px 12px #f59e0b44}
+.lvl-meta,.inst-box{background:linear-gradient(145deg,#102735,#0b1d29);border:1px solid #ffffff24;border-radius:14px}
+.shop-item,.venue-card,.mission-row{background:linear-gradient(145deg,#183646,#102735);border-color:#ffffff24;border-radius:14px;padding:11px 12px}
+.shop-item strong{font-size:12px}.shop-item small{line-height:1.35}
+.shop-btn{border-radius:10px;background:linear-gradient(180deg,#ffda83,#f1a52e);box-shadow:0 2px 0 #9c5c13}
+.shop-btn.equipped{background:linear-gradient(180deg,#2e9c68,#17633f);color:#e2fff0;box-shadow:0 2px 0 #0d432b}
+#start{border-radius:14px;font-size:14px;letter-spacing:.6px;background:linear-gradient(180deg,#ffe29a,#f4a52c);box-shadow:0 5px 0 #9c5c13,0 9px 20px #0004}
+#toast{background:linear-gradient(120deg,#0b1d2bea,#1b3d50ee);border:1px solid #ffffff2b;border-radius:999px;padding:10px 16px;box-shadow:0 8px 22px #0006;backdrop-filter:blur(10px)}
+.bubble{border-radius:14px;padding:7px 10px;box-shadow:0 6px 18px #0007;border-width:2px;backdrop-filter:blur(6px)}
+.bubble.ready{box-shadow:0 0 18px #34d39977,0 6px 18px #0005}
+.bubble.bill{background:linear-gradient(145deg,#ffd66d,#d58b16);color:#382005;border-color:#fff0a8}
+#spotlightBanner{background:linear-gradient(145deg,#172d3c,#071521);border-color:#ffd16f;box-shadow:0 0 40px #f59e0b33,0 15px 35px #0009}
+@media(max-width:520px){#topbar{justify-content:flex-start;max-width:100%;overflow-x:auto;flex-wrap:nowrap;padding-bottom:2px}.pill{flex:none;font-size:10px;padding:7px 10px}#hint{top:47px;max-width:96%;font-size:10px}#kitchenDock{top:82px}.cook-card{padding:7px 9px}.cook-bar{width:52px}#controls{flex-wrap:wrap;justify-content:center}#controls>div{justify-content:center!important;flex-wrap:wrap}#controls button{padding:9px 10px;font-size:10px}.panel{max-height:96dvh}.tabs{margin-top:8px}.lvl-row{grid-template-columns:repeat(6,minmax(0,1fr))}}
+@media(min-width:800px){#topbar{justify-content:center}#controls{max-width:1000px}#selector .panel{width:min(560px,100%)}}
+
+
+/* ===== PLAYER-FACING POLISH PASS ===== */
+:root{--gold:#ffd36e;--teal:#67e8c1;--glass:rgba(7,20,32,.9)}
+body{background:radial-gradient(ellipse at 50% 0%,#31546a 0%,#101e2d 55%,#08121d 100%)}
+#game:after{background:linear-gradient(180deg,rgba(3,12,22,.05),transparent 28%,transparent 72%,rgba(3,12,22,.42));}
+#topbar{z-index:7;gap:8px}
+.pill{font-size:11px;padding:8px 13px;box-shadow:0 7px 22px #0005,inset 0 1px #ffffff22}
+#hint{top:57px;max-width:min(94%,680px);white-space:normal;line-height:1.25;background:rgba(5,17,29,.9);border:1px solid #ffd36e55;color:#fff3d2;box-shadow:0 8px 25px #0006}
+#controls{z-index:8;gap:8px;flex-wrap:wrap;justify-content:center}
+#controls>div{flex-wrap:wrap;justify-content:center!important}
+#controls button{min-height:40px;border:1px solid #ffffff26;box-shadow:0 4px 0 #774313,0 8px 18px #0005}
+#dashBtn{background:linear-gradient(180deg,#fff0a8,#f59e0b);color:#472507;border:1px solid #fff1b5;box-shadow:0 4px 0 #9a5a08,0 0 18px #f59e0b55}
+#dashBtn.dash-active{background:linear-gradient(180deg,#b7ffe0,#24c78a);color:#063b2a;box-shadow:0 0 22px #34d399aa;animation:dashPulse .55s ease-in-out infinite alternate}
+#dashBtn:disabled{opacity:.58;filter:saturate(.65)}
+@keyframes dashPulse{to{filter:brightness(1.15);transform:translateY(-1px)}}
+#selector{background:radial-gradient(ellipse at 50% 0%,rgba(56,112,132,.88),rgba(5,13,24,.98) 68%)}
+.panel{background:linear-gradient(155deg,rgba(32,61,76,.99),rgba(9,24,37,.99));border:1px solid #ffe0a155;box-shadow:0 30px 90px #000b,inset 0 1px #ffffff2b}
+.panel h1{font-size:clamp(30px,7vw,42px);letter-spacing:1px;color:#fff4d5;text-shadow:0 3px #92521c,0 8px 24px #0009}
+.panel h1:after{content:'✦';display:block;color:#ffd36e;font-size:15px;letter-spacing:9px;margin-top:2px;text-shadow:none}
+.panel>p{font-size:13px;color:#d8e8ef;max-width:390px;margin:0 auto 12px}
+.tab-btn{font-size:10px;padding:10px 12px}
+#start{min-height:48px;font-size:15px;letter-spacing:1px}
+.bubble{font-size:11px;padding:8px 11px;border-radius:14px;border-width:2px;box-shadow:0 8px 22px #0008}
+.bubble.ready{animation:readyGlow .8s ease-in-out infinite alternate}
+@keyframes readyGlow{to{box-shadow:0 0 22px #34d399bb,0 8px 20px #0006;transform:translate(-50%,-106%) scale(1.04)}}
+#spotlightBanner{max-width:92vw;font-size:clamp(14px,3.8vw,20px);line-height:1.3;letter-spacing:.5px}
+#toast{z-index:16;font-weight:800;border-color:#ffd36e77}
+@media(max-width:520px){
+ #topbar{top:max(6px,env(safe-area-inset-top));gap:5px}
+ .pill{font-size:9px;padding:6px 9px}
+ #hint{top:43px;font-size:9px;padding:6px 10px}
+ #kitchenDock{top:77px;max-width:98%;gap:5px}
+ .cook-card{padding:6px 8px;font-size:9px}
+ #controls{bottom:max(7px,env(safe-area-inset-bottom));gap:5px}
+ #controls button{min-height:36px;padding:8px 9px;font-size:9px}
+ #dashBtn{font-size:9px!important}
+ .panel{padding:14px 12px;border-radius:20px;max-height:97dvh}
+ .panel h1{font-size:29px}
+ .choices{gap:7px}
+ .choice{padding:8px 4px}
+ .avatar{height:44px;font-size:34px}
+ .lvl-row{gap:4px}
+ .lvl-btn{padding:7px 1px;min-height:44px}
+}
+
+
+/* Release upgrade: richer event feedback and mobile-safe panels */
+#eventRibbon{position:absolute;left:50%;top:13%;transform:translateX(-50%);z-index:9;pointer-events:none;display:none;padding:10px 16px;border:1px solid #ffe08a;border-radius:16px;background:linear-gradient(120deg,#321b48ed,#102d3bed);color:#fff1c2;font-weight:900;letter-spacing:.5px;text-align:center;box-shadow:0 10px 35px #0008;max-width:92vw}
+#eventRibbon.show{display:block;animation:eventPop .35s ease-out}
+@keyframes eventPop{from{opacity:0;transform:translate(-50%,-12px) scale(.92)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
+.bubble.critic{background:linear-gradient(145deg,#56234e,#2b173c);border-color:#f0abfc;box-shadow:0 0 18px #e879f955}
+.venue-card small{color:#c7d7e1}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
 </style>
 </head>
 <body>
 <div id="feverOverlay"></div>
 <div id="spotlightBanner"></div>
+<div id="eventRibbon" aria-live="polite"></div>
 <div id="game"></div>
 <div id="bubbles"></div>
 <div id="chefTag"></div>
@@ -146,6 +246,7 @@ button.muted{opacity:.7}
   <div style="display:flex;gap:6px">
     <button class="secondary" id="cameraBtn">Overview</button>
     <button class="secondary" id="soundBtn">Sound: ON</button>
+    <button id="dashBtn" title="Temporary speed boost">⚡ CHEF DASH</button>
   </div>
   <div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end">
     <button class="secondary" id="fullBtn">Full</button>
@@ -160,7 +261,7 @@ button.muted{opacity:.7}
 <div id="selector">
   <div class="panel">
     <h1>Crazy Kitchen</h1>
-    <p>Serve fast, keep guests happy, upgrade stations &amp; unlock Endless Rush.</p>
+    <p>Build your restaurant empire · Impress VIPs &amp; food critics · Defeat rivals · Expand your dining room.</p>
     <div id="shiftSummary"></div>
     <div class="tabs">
       <button type="button" class="tab-btn active" data-tab="play">Play &amp; Levels</button>
@@ -198,7 +299,7 @@ button.muted{opacity:.7}
     </div>
     <div id="tabOps" style="display:none">
       <div class="lvl-meta" style="display:flex;justify-content:space-between;align-items:center">
-        <span><strong>Weekend Spice Fest</strong> · 1.25× Tips</span>
+        <span><strong>Kitchen Festival</strong> · Bonus tips + Food Critic visits</span>
         <button type="button" class="shop-btn" id="adDoubleBtn">Daily Login: +120 Coins</button>
       </div>
       <div id="missionsBox"></div>
@@ -234,6 +335,7 @@ button.muted{opacity:.7}
           <li>Chain consecutive serves (above 20% patience) for <strong>🔥 Streak</strong> bonuses.</li>
           <li><strong>VIP ★</strong> guests pay <strong>1.65×</strong> when served above 50% patience.</li>
           <li>Tap pulsing <strong>Collect</strong> bubbles promptly; use <strong>Shop</strong> between shifts.</li>
+          <li>Hire a <strong>Prep Cook</strong>, <strong>Floor Server</strong> or <strong>Table Busser</strong> in the Shop for helpful automation.</li>
         </ul>
       </div>
     </div>
@@ -335,9 +437,14 @@ scene.background = new THREE.Color(0x9bc4d2);
 scene.fog = new THREE.Fog(0x9bc4d2, 18, 38);
 
 const camera = new THREE.PerspectiveCamera(52, innerWidth / innerHeight, 0.1, 100);
-const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 1.6));
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' }); }
+catch (err) { document.querySelector('#selector').innerHTML='<div class="panel"><h1>3D graphics unavailable</h1><p>Please open this game in Chrome with hardware acceleration enabled. Close other heavy tabs and reload.</p></div>'; document.querySelector('#hint').textContent='WebGL is required to run Crazy Kitchen 3D.'; throw err; }
+renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.5));
 renderer.setSize(innerWidth, innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.12;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 root.appendChild(renderer.domElement);
@@ -395,6 +502,46 @@ function buildSign(text = 'CRAZY KITCHEN', bg = '#4c3021') {
   scene.add(signMesh);
 }
 buildSign();
+
+// Warm, lived-in restaurant architecture: windows, wall menu, pendant lamps and entry details.
+const accentMat = M(0xf2b84b,.42), tileLight = M(0xe9dfcd), glassMat = new THREE.MeshStandardMaterial({color:0x8bd4e8,roughness:.18,metalness:.12,transparent:true,opacity:.48}), frameMat=M(0x563824,.55);
+// Back-wall framed windows and menu boards
+for (const wx of [-6.2,6.2]) {
+  box(scene,wx,2.45,-7.22,2.55,1.65,.12,frameMat);
+  box(scene,wx,2.45,-7.13,2.32,1.42,.045,glassMat);
+  box(scene,wx,2.45,-7.08,.07,1.42,.06,steelMat);
+  box(scene,wx,2.45,-7.07,2.32,.07,.06,steelMat);
+  box(scene,wx,1.55,-7.02,2.7,.12,.28,woodMat);
+}
+// Decorative menu board above service counter
+const menuBoard=box(scene,0,2.15,-6.92,3.8,1.05,.14,darkMat);
+for(let i=0;i<3;i++){
+  const line=box(scene,-1.15+i*1.15,2.12,-6.82,.78,.035,.035,accentMat);
+  line.rotation.z=0;
+}
+// Pendant lights create pools of warm light over dining tables.
+const pendantMat=M(0x2c3540,.45), shadeMat=M(0xffd27b,.3);
+for(const x of [-5,-1.7,1.7,5]){
+  cyl(scene,x,3.35,-1.55,.035,.035,.65,pendantMat,10);
+  const shade=cyl(scene,x,3.0,-1.55,.28,.1,.22,shadeMat,18); shade.rotation.x=Math.PI;
+  const bulb=new THREE.PointLight(0xffd28a,.52,5); bulb.position.set(x,2.8,-1.55); scene.add(bulb);
+}
+// Warm entry mat and welcome sign details
+box(scene,0,.025,6.55,4.4,.045,1.1,M(0x713d2c));
+for(let i=0;i<5;i++) box(scene,-1.65+i*.82,.052,6.55,.48,.012,.72,M(i%2?0xe7b85c:0xf4dfb0));
+for(const x of [-8.1,8.1]){
+  box(scene,x,1.2,5.9,.18,2.35,.18,woodMat);
+  const lamp=cyl(scene,x,2.45,5.9,.22,.18,.34,shadeMat,12);
+  const glow=new THREE.PointLight(0xffc66b,.35,3);glow.position.set(x,2.35,5.9);scene.add(glow);
+}
+// Ceiling beams, hanging herb baskets and a lit feature wall make the room read as a place.
+for(const x of [-6.8,-3.4,0,3.4,6.8]) box(scene,x,3.92,-1.2,.13,.13,12.1,frameMat);
+for(const x of [-7.25,7.25]){
+  const pot=cyl(scene,x,2.95,-3.4,.23,.18,.25,M(0x9a633b),12);
+  const leaves=new THREE.Group(); leaves.position.set(x,3.12,-3.4); scene.add(leaves);
+  for(let i=0;i<5;i++){const leaf=new THREE.Mesh(new THREE.SphereGeometry(.13,8,6),M(0x34865a));leaf.position.set((i-2)*.11,-.16-Math.abs(i-2)*.035,0);leaf.scale.set(.6,1.6,.55);leaf.rotation.z=(i-2)*.22;leaves.add(leaf);}
+}
+const featureGlow=new THREE.PointLight(0xffa94d,.35,9);featureGlow.position.set(0,2.4,-4.8);scene.add(featureGlow);
 
 const fxParticles = [];
 const particleGeo = new THREE.SphereGeometry(0.14, 10, 8);
@@ -558,6 +705,8 @@ function showSpotlight(text, durationSec = 1.15) {
   el.classList.add('show');
   spotlightTimer = durationSec;
 }
+let eventRibbonTimer=0;
+function showEventRibbon(text,duration=2.4){const el=document.querySelector('#eventRibbon');if(!el)return;el.textContent=text;el.classList.add('show');eventRibbonTimer=duration;}
 
 
 const tableCoords = [[-5, -1.6], [-1.7, -1.6], [1.7, -1.6], [5, -1.6]];
@@ -585,6 +734,19 @@ const tables = tableCoords.map(([x, z], idx) => {
   tablePropGroups.push({ candleFlame, herbPot });
   return { id: idx, x, z, seatPos: new THREE.Vector3(x, 0, -.35), occupant: null, plate, food };
 });
+
+// Optional dining expansion adds two fully functional seats, not just a cosmetic upgrade.
+function addExpansionTable(x,z,idx){
+  if(tables.some(t=>Math.abs(t.x-x)<.1 && Math.abs(t.z-z)<.1)) return;
+  const g=new THREE.Group();g.position.set(x,0,z);scene.add(g);
+  cyl(g,0,.78,0,.72,.72,.16,woodMat);cyl(g,0,.38,0,.12,.18,.72,darkMat);cyl(g,0,.05,0,.48,.48,.1,darkMat);
+  for(const dx of [-1,1]){box(g,dx*.95,.48,0,.55,.12,.55,redMat);for(const dz of [-.18,.18])box(g,dx*.95,.23,dz,.08,.45,.08,darkMat);}
+  const plate=cyl(g,0,.89,0,.34,.34,.04,M(0xffffff),18);plate.visible=false;
+  const food=cyl(g,0,.94,0,.24,.26,.08,M(0xe6a13c),16);food.visible=false;
+  tables.push({id:idx,x,z,seatPos:new THREE.Vector3(x,0,z-.35),occupant:null,plate,food});
+}
+function syncDiningExpansion(){if((state.upgrades.tableLvl||0)>=1){addExpansionTable(-5,2.45,4);addExpansionTable(5,2.45,5);}}
+syncDiningExpansion();
 
 // Dedicated Tawa/Cook and Fry stations with visible 3D food meshes
 const cookFoodMesh = createDishProp('dosa', 1.15);
@@ -690,6 +852,7 @@ function loadSave() {
     if (typeof s.sound === 'boolean') { state.sound = s.sound; soundEnabled = s.sound; }
     if (s.venueId && VENUES.some(v => v.id === s.venueId)) state.venueId = s.venueId;
     if (Array.isArray(s.unlockedVenues)) state.unlockedVenues = s.unlockedVenues.filter(id => VENUES.some(v => v.id === id));
+    if (Array.isArray(s.defeatedRivals)) state.defeatedRivals = s.defeatedRivals.filter(id => VENUES.some(v => v.id === id));
     if (s.stats && typeof s.stats === 'object') state.stats = { ...state.stats, ...s.stats };
     if (s.staff && typeof s.staff === 'object') state.staff = { ...state.staff, ...s.staff };
     if (s.dailyStats && typeof s.dailyStats === 'object') state.dailyStats = { ...state.dailyStats, ...s.dailyStats };
@@ -736,6 +899,7 @@ let mode = 0, target = new THREE.Vector3(0, 0, 1.9), moving = false, arrivalTime
 let shiftCoins = 0, trayDish = null, spawnTimer = 3.0, activeShift = false, customerSeq = 0, dockSignature = '';
 let lives = 3, walkouts = 0, servedTotal = 0, servedVips = 0, servedByDish = {}, challengeDone = false, rushTimer = 0;
 let serveStreak = 0, bestStreak = 0, lastSummary = null, gameplayMode = 'serve', burntCount = 0;
+let dashTimer = 0, dashCooldown = 0;
 const customers = [];
 
 function currentLevel() { return LEVELS.find(l => l.id === state.levelId) || LEVELS[0]; }
@@ -1004,6 +1168,25 @@ function renderShop() {
     row.appendChild(btn); list.appendChild(row);
   });
 
+  const diningLevel=state.upgrades.tableLvl||0;
+  {const row=document.createElement('div');row.className='shop-item';row.innerHTML='<div><strong>🍽️ Dining Room Expansion</strong><small>Unlock 2 extra customer tables and increase guest capacity.</small></div>';const btn=document.createElement('button');btn.type='button';btn.className='shop-btn';btn.textContent=diningLevel?'Expanded ✓':'650 coins';btn.disabled=diningLevel>=1||state.coins<650;btn.onclick=()=>{if(diningLevel||state.coins<650)return;state.coins-=650;state.upgrades.tableLvl=1;syncDiningExpansion();saveGame();renderShop();updateHud();toast('Dining room expanded! Two new tables are ready.');showSpotlight('🍽️ RESTAURANT EXPANDED!',1.5);};row.appendChild(btn);list.appendChild(row);}
+
+  // Hireable helpers provide real in-shift automation.
+  const staffDefs = [
+    {key:'prepCook',label:'Prep Cook',desc:'Keeps the active stove moving: occasional automatic boost.',cost:360},
+    {key:'server',label:'Floor Server',desc:'Automatically serves ready guests after a short delay.',cost:520},
+    {key:'busser',label:'Table Busser',desc:'Automatically clears dirty tables so new guests can sit.',cost:420}
+  ];
+  staffDefs.forEach(staff => {
+    const hired=Boolean(state.staff && state.staff[staff.key]);
+    const row=document.createElement('div');row.className='shop-item';
+    row.innerHTML=`<div><strong>👥 ${staff.label}</strong><small>${staff.desc}</small></div>`;
+    const btn=document.createElement('button');btn.type='button';btn.className='shop-btn'+(hired?' equipped':'');
+    btn.textContent=hired?'Hired':`${staff.cost} coins`;btn.disabled=hired||state.coins<staff.cost;
+    btn.onclick=()=>{if(hired||state.coins<staff.cost)return;state.coins-=staff.cost;state.staff=state.staff||{};state.staff[staff.key]=true;saveGame();sfx('buy');renderShop();renderWorldAndOps();updateHud();toast(`${staff.label} joined your team!`);};
+    row.appendChild(btn);list.appendChild(row);
+  });
+
   Object.values(THEMES).forEach(th => {
     const owned = state.ownedThemes.includes(th.key);
     const active = state.theme === th.key;
@@ -1063,8 +1246,10 @@ document.querySelectorAll('.mode-btn').forEach(b => {
 
 const VENUES = [
   { id: 'hyd_tiffin', city: 'Hyderabad', name: 'Deccan Tiffin Room', cuisine: 'South Indian', cost: 0, rival: 'Spice Route', rivalGoal: 600 },
-  { id: 'goa_grill', city: 'Goa', name: 'Baga Coastal Kitchen', cuisine: 'Coastal Masala', cost: 420, rival: 'Sunset Shack', rivalGoal: 1050 },
-  { id: 'blr_banquet', city: 'Bengaluru', name: 'Royal Terrace Kitchen', cuisine: 'Banquet & Fusion', cost: 850, rival: 'Silicon Spoon', rivalGoal: 1550 }
+  { id: 'goa_grill', city: 'Goa', name: 'Baga Coastal Kitchen', cuisine: 'Coastal Masala', cost: 420, rival: 'Sunset Shack', rivalGoal: 900 },
+  { id: 'blr_banquet', city: 'Bengaluru', name: 'Royal Terrace Kitchen', cuisine: 'Banquet & Fusion', cost: 850, rival: 'Silicon Spoon', rivalGoal: 1150 },
+  { id: 'chennai_coast', city: 'Chennai', name: 'Marina Spice House', cuisine: 'Coastal South Indian', cost: 1250, rival: 'Bay Leaf Bistro', rivalGoal: 1450 },
+  { id: 'mumbai_rooftop', city: 'Mumbai', name: 'Skyline Masala Club', cuisine: 'Street Food & Fusion', cost: 1750, rival: 'Crown Kitchen', rivalGoal: 1900 }
 ];
 const MISSIONS = [
   { id: 'srv8', label: 'Serve 8 guests', target: 8, reward: 110, key: 'served' },
@@ -1073,13 +1258,16 @@ const MISSIONS = [
 ];
 const ACHIEVEMENTS = [
   { id: 'empire2', label: 'Multi-City Chef', check: () => (state.unlockedVenues || ['hyd_tiffin']).length >= 2, reward: 180 },
-  { id: 'brigade', label: 'Full Staff Brigade', check: () => Boolean(state.staff && state.staff.prepCook && state.staff.server && state.staff.busser), reward: 220 }
+  { id: 'brigade', label: 'Full Staff Brigade', check: () => Boolean(state.staff && state.staff.prepCook && state.staff.server && state.staff.busser), reward: 220 },
+  { id: 'critic_star', label: 'Critics’ Choice', check: () => (state.stats.criticsServed || 0) >= 3, reward: 300 },
+  { id: 'service_50', label: 'Service Legend · 50 guests', check: () => (state.stats.served || 0) >= 50, reward: 250 },
+  { id: 'rival_slayer', label: 'Rival Restaurant Champion', check: () => (state.stats.rivalWins || 0) >= 3, reward: 400 }
 ];
 state.venueId = state.venueId || 'hyd_tiffin';
 state.unlockedVenues = state.unlockedVenues || ['hyd_tiffin'];
 state.staff = state.staff || { prepCook: false, server: false, busser: false };
 state.upgrades = { tableLvl: 0, decorLvl: 0, ...(state.upgrades || {}) };
-state.stats = { served: 0, cleaned: 0, vips: 0, rivalWins: 0, ...(state.stats || {}) };
+state.stats = { served: 0, cleaned: 0, vips: 0, rivalWins: 0, criticsServed: 0, ...(state.stats || {}) };
 state.claimedMissions = state.claimedMissions || [];
 state.dailyStats = state.dailyStats || { served: 0, cleaned: 0, vips: 0 };
 state.dailyDate = state.dailyDate || new Date().toLocaleDateString('en-CA');
@@ -1094,15 +1282,29 @@ function refreshDailyState() {
   }
 }
 state.claimedAchievements = state.claimedAchievements || [];
+state.defeatedRivals = Array.isArray(state.defeatedRivals) ? state.defeatedRivals : [];
+state.stats.criticsServed = Math.max(0, Number(state.stats.criticsServed)||0);
 
 function getActiveVenue() {
   return VENUES.find(v => v.id === state.venueId) || VENUES[0];
+}
+function applyVenueAtmosphere(){
+  const palettes={
+    hyd_tiffin:{sky:0x9bc4d2,fog:0x9bc4d2,floor:0xb9a58a,wall:0xe7d9c4,accent:0xffc66b},
+    goa_grill:{sky:0x78cbd0,fog:0x78cbd0,floor:0xc6b18b,wall:0xd7eee8,accent:0x42d6c3},
+    blr_banquet:{sky:0x8c9fc8,fog:0x8c9fc8,floor:0x9f927f,wall:0xe8dfd0,accent:0xe9c46a},
+    chennai_coast:{sky:0x83b9d6,fog:0x83b9d6,floor:0xc7b28f,wall:0xe4d9c4,accent:0x65c9dc},
+    mumbai_rooftop:{sky:0x566d9b,fog:0x566d9b,floor:0x827b83,wall:0xd5c6b7,accent:0xff9b54}
+  };
+  const a=palettes[state.venueId]||palettes.hyd_tiffin;
+  scene.background.setHex(a.sky); scene.fog.color.setHex(a.fog); floorMat.color.setHex(a.floor); wallMat.color.setHex(a.wall);
+  featureGlow.color.setHex(a.accent); applyCosmetics();
 }
 function renderWorldAndOps() {
   refreshDailyState();
   const v = getActiveVenue();
   const wb = document.querySelector('#worldBanner');
-  if (wb) wb.innerHTML = `<strong>Active: ${v.name} (${v.city})</strong> · Rival: <strong>${v.rival}</strong> (${v.rivalGoal} pts) · Rival Wins: <strong>${state.stats.rivalWins || 0}</strong>`;
+  if (wb) wb.innerHTML = `<strong>Active: ${v.name} (${v.city})</strong> · Rival: <strong>${v.rival}</strong> (${v.rivalGoal} shift coins) · ${state.defeatedRivals.includes(v.id)?'<strong style="color:#86efac">RIVAL DEFEATED ✓</strong>':'Beat them in one successful shift'} · Rival Wins: <strong>${state.stats.rivalWins || 0}</strong>`;
   const wl = document.querySelector('#worldList');
   if (wl) {
     wl.innerHTML = '';
@@ -1123,6 +1325,7 @@ function renderWorldAndOps() {
           state.unlockedVenues.push(vn.id);
         }
         state.venueId = vn.id;
+        applyVenueAtmosphere();
         saveGame(); renderWorldAndOps(); updateHud();
         buildSign(vn.name.toUpperCase(), '#1d3b4d'); toast(`Opened ${vn.name}!`);
       };
@@ -1270,11 +1473,12 @@ function spawnCustomer() {
   const freeTable = tables.find(t => !t.occupant);
   if (!freeTable) return;
   const lvl = currentLevel();
-  const isVip = lvl.id >= 2 && Math.random() < (lvl.endless ? 0.25 : 0.18);
+  const isCritic = lvl.id >= 3 && Math.random() < (lvl.endless ? 0.085 : 0.055);
+  const isVip = isCritic || (lvl.id >= 2 && Math.random() < (lvl.endless ? 0.25 : 0.18));
   const dishKey = lvl.menu[Math.floor(Math.random() * lvl.menu.length)];
   const meta = getDishMeta(dishKey);
   const cid = ++customerSeq;
-  const shirt = isVip ? 0x9d174d : [0xb85b45, 0x5a8b62, 0x8a6aaf, 0xd48c38][cid % 4];
+  const shirt = isCritic ? 0x7e22ce : isVip ? 0x9d174d : [0xb85b45, 0x5a8b62, 0x8a6aaf, 0xd48c38][cid % 4];
   const mesh = person(shirt, isVip);
   mesh.scale.setScalar(isVip ? .94 : .88);
   mesh.position.set(-8.2, 0, -.1);
@@ -1290,6 +1494,7 @@ function spawnCustomer() {
     table: freeTable,
     dish: meta.key,
     isVip,
+    isCritic,
     state: 'enter',
     timer: 0,
     patience: maxPat,
@@ -1301,7 +1506,8 @@ function spawnCustomer() {
   };
   freeTable.occupant = cust;
   customers.push(cust);
-  if (isVip) { sfx('vip'); triggerShake(0.12, 0.02); toast(`VIP Guest! up to 1.65× points for ${meta.label}`); }
+  if (isCritic) { sfx('vip'); triggerShake(0.16,0.025); toast(`📝 FOOD CRITIC ARRIVED! Impress them for a 2× tip!`); showEventRibbon('📝 FOOD CRITIC IN THE HOUSE · MAKE IT PERFECT!'); }
+  else if (isVip) { sfx('vip'); triggerShake(0.12, 0.02); toast(`VIP Guest! up to 1.65× points for ${meta.label}`); }
 
   bubble.onclick = () => {
     if (!activeShift) return;
@@ -1407,6 +1613,8 @@ function endShift(cleared) {
   const lvl = currentLevel();
   lastSummary = { points: shiftCoins, served: servedTotal, vips: servedVips, walkouts, bestStreak, challenge: challengeDone };
   if (lvl.endless) {
+    const rushVenue=getActiveVenue();
+    if(shiftCoins>=rushVenue.rivalGoal && !state.defeatedRivals.includes(rushVenue.id)){state.defeatedRivals.push(rushVenue.id);state.stats.rivalWins=(state.stats.rivalWins||0)+1;state.coins+=220;showEventRibbon(`🏆 ${rushVenue.rival.toUpperCase()} DEFEATED · +220 COINS!`,3.2);}
     if (shiftCoins > state.bestEndless) state.bestEndless = shiftCoins;
     saveGame();
     renderLevelPicker();
@@ -1420,6 +1628,12 @@ function endShift(cleared) {
   if (cleared) {
     checkChallenge(true);
     lastSummary.challenge = challengeDone;
+    const venue=getActiveVenue();
+    if(shiftCoins>=venue.rivalGoal && !state.defeatedRivals.includes(venue.id)){
+      state.defeatedRivals.push(venue.id);state.stats.rivalWins=(state.stats.rivalWins||0)+1;state.coins+=220;
+      showEventRibbon(`🏆 ${venue.rival.toUpperCase()} DEFEATED · +220 COINS!`,3.2);
+      toast(`Rival defeated! ${venue.rival} · +220 bonus coins`);
+    }
     const earnedStars = walkouts === 0 ? 3 : walkouts === 1 ? 2 : 1;
     state.stars[lvl.id] = Math.max(state.stars[lvl.id] || 0, earnedStars);
     if (lvl.id < 6) {
@@ -1448,7 +1662,7 @@ function executeAction(action) {
   const cust = action.cust;
   const meta = getDishMeta(cust.dish);
   if (action.type === 'serve' && cust.state === 'ready') {
-    if (action.job) { clearStationJob(action.job); cust.job = null; }
+    if (action.job) { cust.perfectFinish = Boolean(action.job.perfectFinish); clearStationJob(action.job); cust.job = null; }
     trayDish = null;
     syncChefTrayVisual();
     cust.state = 'eating';
@@ -1484,15 +1698,16 @@ function executeAction(action) {
     const patRatio = Math.max(0, Math.min(1, cust.patience / cust.maxPatience));
     const speedTip = patRatio > 0.55 ? 10 : patRatio > 0.25 ? 5 : 0;
     const streakBonus = serveStreak >= 3 ? Math.floor(serveStreak / 3) * 15 : 0;
-    const vipMult = cust.isVip ? (patRatio > 0.5 ? 1.65 : 1.25) : 1.0;
+    const vipMult = cust.isCritic ? (patRatio > 0.5 ? 2.0 : 1.5) : cust.isVip ? (patRatio > 0.5 ? 1.65 : 1.25) : 1.0;
     const base = meta.price + lvl.tipBonus + speedTip;
-    const finishBonus = (cust.job && cust.job.perfectFinish) ? 20 : 0;
+    const finishBonus = cust.perfectFinish ? 20 : 0;
     const pay = Math.round(base * vipMult) + streakBonus + finishBonus;
     state.coins += pay;
     shiftCoins += pay;
     state.stats.served = (state.stats.served || 0) + 1;
     state.dailyStats.served = (state.dailyStats.served || 0) + 1;
     if (cust.isVip) { state.stats.vips = (state.stats.vips || 0) + 1; state.dailyStats.vips = (state.dailyStats.vips || 0) + 1; }
+    if (cust.isCritic) { state.stats.criticsServed=(state.stats.criticsServed||0)+1; spawnPopup(cust.mesh.position,'CRITIC IMPRESSED!','vip'); showEventRibbon('⭐ CRITIC IMPRESSED · 2× REWARD!'); }
     cust.state = 'dirty';
     cust.dirtyTimer = 18;
     if (cust.table) {
@@ -1565,6 +1780,8 @@ document.querySelector('#start').onclick = () => {
   for (const k of ['cook', 'fry']) { stations[k].slot = null; stations[k].queue.length = 0; }
   for (let i = customers.length - 1; i >= 0; i--) removeCustomer(customers[i]);
   activeShift = true;
+  dashTimer = 0; dashCooldown = 0; updateDashButton();
+  staffBoostClock=0;staffServeClock=0;staffCleanClock=0;
   spawnTimer = currentLevel().spawnSec;
   spawnCustomer();
   document.querySelector('#selector').style.display = 'none';
@@ -1575,7 +1792,7 @@ document.querySelector('#start').onclick = () => {
 
 document.querySelector('#resetSaveBtn').onclick = () => {
   try { localStorage.removeItem(SAVE_KEY); } catch (_) {}
-  Object.assign(state, { unlocked: 1, levelId: 1, venueId: 'hyd_tiffin', unlockedVenues: ['hyd_tiffin'], coins: 100, bestEndless: 0, stars: {}, upgrades: { cookLvl: 0, fryLvl: 0, boostLvl: 0, tableLvl: 0, decorLvl: 0 }, staff: { prepCook: false, server: false, busser: false }, ownedThemes: ['classic'], theme: 'classic', ownedAprons: ['classic'], apron: 'classic', sound: true, stats: { served: 0, cleaned: 0, vips: 0, rivalWins: 0 }, claimedMissions: [], claimedAchievements: [], dailyStats: { served: 0, cleaned: 0, vips: 0 }, dailyDate: new Date().toLocaleDateString('en-CA'), dailyRewardDate: '' });
+  Object.assign(state, { unlocked: 1, levelId: 1, venueId: 'hyd_tiffin', unlockedVenues: ['hyd_tiffin'], coins: 100, bestEndless: 0, stars: {}, upgrades: { cookLvl: 0, fryLvl: 0, boostLvl: 0, tableLvl: 0, decorLvl: 0 }, staff: { prepCook: false, server: false, busser: false }, ownedThemes: ['classic'], theme: 'classic', ownedAprons: ['classic'], apron: 'classic', sound: true, stats: { served: 0, cleaned: 0, vips: 0, rivalWins: 0, criticsServed: 0 }, defeatedRivals: [], claimedMissions: [], claimedAchievements: [], dailyStats: { served: 0, cleaned: 0, vips: 0 }, dailyDate: new Date().toLocaleDateString('en-CA'), dailyRewardDate: '' });
   soundEnabled = true;
   gameplayMode = 'serve';
   document.querySelectorAll('.mode-btn').forEach(q => q.classList.toggle('selected', q.dataset.mode === gameplayMode));
@@ -1696,7 +1913,7 @@ function projectBubbles() {
     c.bubble.style.left = `${x}px`; c.bubble.style.top = `${y}px`;
 
     const meta = getDishMeta(c.dish);
-    const vipTag = c.isVip ? '★ ' : '';
+    const vipTag = c.isCritic ? '✦ CRITIC · ' : c.isVip ? '★ ' : '';
     let label = '...';
     let showPat = false;
     let stateCls = '';
@@ -1719,7 +1936,7 @@ function projectBubbles() {
     const sig = `${c.state}|${stateCls}|${c.isVip ? 1 : 0}|${label}|${pPct}`;
     if (c._bubbleSig !== sig) {
       c._bubbleSig = sig;
-      c.bubble.className = 'bubble' + (c.isVip ? ' vip' : '') + (stateCls ? ' ' + stateCls : '');
+      c.bubble.className = 'bubble' + (c.isVip ? ' vip' : '') + (c.isCritic ? ' critic' : '') + (stateCls ? ' ' + stateCls : '');
       if (showPat) {
         c.bubble.innerHTML = `<div>${label}</div><div class="pat-bar"><div class="pat-fill" style="width:${pPct}%;background:${pCol}"></div></div>`;
       } else {
@@ -1740,26 +1957,31 @@ function projectBubbles() {
 }
 
 loadSave();
+syncDiningExpansion();
 refreshDailyState();
 document.querySelectorAll('.mode-btn').forEach(q => q.classList.toggle('selected', q.dataset.mode === gameplayMode));
 applyCosmetics();
+applyVenueAtmosphere();
 renderLevelPicker();
 renderWorldAndOps();
 updateHud();
 
 let last = performance.now();
+let staffBoostClock=0, staffServeClock=0, staffCleanClock=0;
 function animate(now) {
   requestAnimationFrame(animate);
   const dt = Math.min((now - last) / 1000, .04);
   last = now;
+  autosaveClock += dt; if(autosaveClock >= 12){autosaveClock=0;saveGame();}
 
   if (chef && chef.userData) {
     if (moving) {
       arrivalTimer -= dt;
       const dx = target.x - chef.position.x, dz = target.z - chef.position.z, d = Math.hypot(dx, dz);
       if (d > .18 && arrivalTimer > 0) {
-        chef.position.x += dx / d * 3.3 * dt;
-        chef.position.z += dz / d * 3.3 * dt;
+        const chefSpeed = dashTimer > 0 ? 6.0 : 3.3;
+        chef.position.x += dx / d * chefSpeed * dt;
+        chef.position.z += dz / d * chefSpeed * dt;
         chef.rotation.y = Math.atan2(dx, dz);
         chef.userData.legs.forEach((l, i) => { l.rotation.x = Math.sin(now * .012 + i * Math.PI) * .55; });
       } else {
@@ -1778,6 +2000,9 @@ function animate(now) {
 
   let stateChanged = false;
   if (activeShift) {
+    if (dashTimer > 0) dashTimer = Math.max(0, dashTimer - dt);
+    if (dashCooldown > 0) dashCooldown = Math.max(0, dashCooldown - dt);
+    updateDashButton();
     const lvl = currentLevel();
     let spawnEvery = lvl.spawnSec;
     if (lvl.endless) {
@@ -1791,7 +2016,7 @@ function animate(now) {
       const st = stations[k];
       const job = st.slot;
       if (job && !job.done) {
-        job.left -= dt;
+        job.left -= dt * (dashTimer > 0 ? 1.2 : 1);
         if (job.left <= 0) {
           job.left = 0;
           job.done = true;
@@ -1814,6 +2039,31 @@ function animate(now) {
           toast(`${getDishMeta(job.dish).label} BURNT! Scrap it.`);
           stateChanged = true;
         }
+      }
+    }
+    // Staff automation: hired team members perform useful tasks without removing player control.
+    if (state.staff && state.staff.prepCook) {
+      staffBoostClock += dt;
+      if (staffBoostClock >= 5.5) {
+        staffBoostClock = 0;
+        const working=activeSlots().find(j=>!j.done&&!j.burnt);
+        if(working){working.left=Math.max(.35,working.left-.55);spawnFxParticle(new THREE.Vector3(stations[working.stationKey].pos.x,1.35,stations[working.stationKey].pos.z),0x86efac,1.1,.35,.35,'spark');}
+      }
+    }
+    if (state.staff && state.staff.server) {
+      staffServeClock += dt;
+      if (staffServeClock >= 2.4) {
+        staffServeClock=0;
+        const readyGuest=customers.find(c=>c&&c.state==='ready');
+        if(readyGuest) executeAction({type:'serve',cust:readyGuest,job:readyGuest.job});
+      }
+    }
+    if (state.staff && state.staff.busser) {
+      staffCleanClock += dt;
+      if (staffCleanClock >= 4.0) {
+        staffCleanClock=0;
+        const dirtyGuest=customers.find(c=>c&&c.state==='dirty');
+        if(dirtyGuest) executeAction({type:'clean',cust:dirtyGuest});
       }
     }
     syncStationMeshes();
@@ -1892,6 +2142,7 @@ function animate(now) {
   sun.color.setHex(feverActive ? 0xffedd5 : 0xffffff);
   sun.intensity = feverActive ? 2.35 : 2.0;
 
+  if(eventRibbonTimer>0){eventRibbonTimer-=dt;if(eventRibbonTimer<=0){const er=document.querySelector('#eventRibbon');if(er)er.classList.remove('show');}}
   if (spotlightTimer > 0) {
     spotlightTimer -= dt;
     if (spotlightTimer <= 0) {
@@ -1967,6 +2218,38 @@ function animate(now) {
 requestAnimationFrame(animate);
 
 
+
+// Chef Dash: a short, readable power-up that rewards timely activation.
+function updateDashButton() {
+  const b = document.querySelector('#dashBtn');
+  if (!b) return;
+  let nextText = '';
+  if (dashTimer > 0) {
+    nextText = `⚡ DASH ${dashTimer.toFixed(1)}s`;
+    b.textContent = nextText;
+    b.classList.add('dash-active');
+    b.disabled = false;
+  } else if (dashCooldown > 0) {
+    b.textContent = `⚡ RECHARGE ${Math.ceil(dashCooldown)}s`;
+    b.classList.remove('dash-active');
+    b.disabled = true;
+  } else {
+    b.textContent = '⚡ CHEF DASH';
+    b.classList.remove('dash-active');
+    b.disabled = !activeShift;
+  }
+}
+document.querySelector('#dashBtn')?.addEventListener('click', () => {
+  if (!activeShift || dashCooldown > 0 || dashTimer > 0) return;
+  dashTimer = 5.5;
+  dashCooldown = 20;
+  sfx('boost');
+  showSpotlight('⚡ CHEF DASH! FAST HANDS, FAST FEET!', 1.35);
+  triggerShake(0.08, 0.01);
+  for (let i = 0; i < 12; i++) spawnFxParticle(chef.position.clone().add(new THREE.Vector3((Math.random()-.5)*.7,.8,(Math.random()-.5)*.7)), 0xffd166, 2.4, .35, .55, 'spark');
+  updateDashButton();
+});
+
 document.querySelector('#adDoubleBtn')?.addEventListener('click', () => {
   refreshDailyState();
   const today = new Date().toLocaleDateString('en-CA');
@@ -1987,12 +2270,30 @@ document.querySelector('#importSaveBtn')?.addEventListener('click', () => {
   if (!ta || !ta.value.trim()) return;
   try {
     const parsed = JSON.parse(ta.value);
-    Object.assign(state, parsed, { upgrades: { ...state.upgrades, ...(parsed.upgrades || {}) }, staff: { ...state.staff, ...(parsed.staff || {}) }, stats: { ...state.stats, ...(parsed.stats || {}) } });
-    saveGame(); applyCosmetics(); renderLevelPicker(); renderShop(); renderWorldAndOps(); updateHud();
+    if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('Invalid save');
+    const safeCoins=Number.isFinite(Number(parsed.coins))?Math.max(0,Math.floor(Number(parsed.coins))):state.coins;
+    const safeUnlocked=Math.min(6,Math.max(1,Math.floor(Number(parsed.unlocked)||1)));
+    Object.assign(state, {
+      coins:safeCoins, unlocked:safeUnlocked,
+      levelId:Math.min(safeUnlocked,Math.max(1,Math.floor(Number(parsed.levelId)||1))),
+      bestEndless:Math.max(0,Math.floor(Number(parsed.bestEndless)||0)),
+      stars:parsed.stars&&typeof parsed.stars==='object'?parsed.stars:state.stars,
+      upgrades:{...state.upgrades,...(parsed.upgrades||{})},staff:{...state.staff,...(parsed.staff||{})},stats:{...state.stats,...(parsed.stats||{})},
+      ownedThemes:Array.isArray(parsed.ownedThemes)?parsed.ownedThemes.filter(k=>THEMES[k]):state.ownedThemes,
+      ownedAprons:Array.isArray(parsed.ownedAprons)?parsed.ownedAprons.filter(k=>APRONS[k]):state.ownedAprons,
+      theme:THEMES[parsed.theme]?parsed.theme:state.theme,apron:APRONS[parsed.apron]?parsed.apron:state.apron,
+      venueId:VENUES.some(v=>v.id===parsed.venueId)?parsed.venueId:state.venueId,
+      unlockedVenues:Array.isArray(parsed.unlockedVenues)?parsed.unlockedVenues.filter(id=>VENUES.some(v=>v.id===id)):state.unlockedVenues,
+      defeatedRivals:Array.isArray(parsed.defeatedRivals)?parsed.defeatedRivals.filter(id=>VENUES.some(v=>v.id===id)):state.defeatedRivals,
+      claimedMissions:Array.isArray(parsed.claimedMissions)?parsed.claimedMissions:state.claimedMissions,
+      claimedAchievements:Array.isArray(parsed.claimedAchievements)?parsed.claimedAchievements:state.claimedAchievements
+    });
+    saveGame(); applyCosmetics(); applyVenueAtmosphere(); renderLevelPicker(); renderShop(); renderWorldAndOps(); updateHud();
     toast('Save restored!');
   } catch (_) { toast('Invalid JSON'); }
 });
 
+let autosaveClock=0;
 addEventListener('pagehide', saveGame);
 document.addEventListener('visibilitychange', () => { if (document.hidden) saveGame(); });
 
@@ -2000,6 +2301,7 @@ addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
   renderer.setSize(innerWidth, innerHeight);
+  cam();
 });
 </script>
 </body>
