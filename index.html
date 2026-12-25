@@ -1764,31 +1764,63 @@ renderer.domElement.addEventListener('pointerdown', e => {
   }
 });
 
-document.querySelector('#start').onclick = () => {
-  ensureAudio();
-  if (chef && chef.parent) scene.remove(chef);
-  chef = person(chefColor());
-  chef.position.set(0, 0, 1.9);
-  scene.add(chef);
-  target.copy(chef.position);
-  moving = false; pendingAction = null; arrivalTimer = 0;
-  shiftCoins = 0; trayDish = null; lives = 3; walkouts = 0;
-  servedTotal = 0; servedVips = 0; servedByDish = {}; challengeDone = false; rushTimer = 0;
-  serveStreak = 0; bestStreak = 0; burntCount = 0;
-  document.querySelectorAll('.mode-btn').forEach(q => q.classList.toggle('selected', q.dataset.mode === gameplayMode));
-  const sumEl = document.querySelector('#shiftSummary'); if (sumEl) sumEl.style.display = 'none';
-  for (const k of ['cook', 'fry']) { stations[k].slot = null; stations[k].queue.length = 0; }
-  for (let i = customers.length - 1; i >= 0; i--) removeCustomer(customers[i]);
-  activeShift = true;
-  dashTimer = 0; dashCooldown = 0; updateDashButton();
-  staffBoostClock=0;staffServeClock=0;staffCleanClock=0;
-  spawnTimer = currentLevel().spawnSec;
-  spawnCustomer();
-  document.querySelector('#selector').style.display = 'none';
-  updateTableStorytelling();
-  updateHud();
-  toast(currentLevel().endless ? 'Endless Rush started!' : `Level ${currentLevel().id}: ${currentLevel().name}`);
-};
+// Reliable shift entry: keep the already-created chef, enter gameplay first,
+// then initialize optional systems independently so one cosmetic/customer error
+// cannot trap the player on the title screen.
+function startRestaurant() {
+  const selector = document.querySelector('#selector');
+  const startButton = document.querySelector('#start');
+  if (startButton) startButton.disabled = true;
+  try {
+    try { ensureAudio(); } catch (audioError) { console.warn('Audio unavailable; continuing silently.', audioError); }
+
+    // Reuse the initialized chef instead of destroying/rebuilding the model.
+    if (!chef || !chef.isObject3D) {
+      chef = person(chefColor());
+      scene.add(chef);
+    } else if (!chef.parent) {
+      scene.add(chef);
+    }
+    chef.visible = true;
+    chef.position.set(0, 0, 1.9);
+    if (chef.userData && chef.userData.shirtMat) chef.userData.shirtMat.color.setHex(chefColor());
+    target.copy(chef.position);
+    moving = false; pendingAction = null; arrivalTimer = 0;
+
+    shiftCoins = 0; trayDish = null; lives = 3; walkouts = 0;
+    servedTotal = 0; servedVips = 0; servedByDish = {}; challengeDone = false; rushTimer = 0;
+    serveStreak = 0; bestStreak = 0; burntCount = 0;
+    document.querySelectorAll('.mode-btn').forEach(q => q.classList.toggle('selected', q.dataset.mode === gameplayMode));
+    const sumEl = document.querySelector('#shiftSummary'); if (sumEl) sumEl.style.display = 'none';
+    for (const k of ['cook', 'fry']) {
+      if (stations[k]) { stations[k].slot = null; stations[k].queue.length = 0; }
+    }
+    for (let i = customers.length - 1; i >= 0; i--) {
+      try { removeCustomer(customers[i]); } catch (cleanupError) { console.warn('Customer cleanup skipped', cleanupError); }
+    }
+    activeShift = true;
+    dashTimer = 0; dashCooldown = 0;
+    staffBoostClock = 0; staffServeClock = 0; staffCleanClock = 0;
+    spawnTimer = currentLevel().spawnSec;
+
+    // Hide the title screen before optional spawns/HUD updates. Even if one of
+    // those systems fails, the user can enter and continue playing.
+    if (selector) selector.style.display = 'none';
+    try { updateDashButton(); } catch (e) { console.warn('Dash HUD skipped', e); }
+    try { spawnCustomer(); } catch (e) { console.error('Initial customer spawn failed', e); toast('Restaurant open! A guest will arrive shortly.'); }
+    try { updateTableStorytelling(); } catch (e) { console.warn('Table effects skipped', e); }
+    try { updateHud(); } catch (e) { console.warn('HUD refresh skipped', e); }
+    toast(currentLevel().endless ? 'Endless Rush started!' : `Level ${currentLevel().id}: ${currentLevel().name}`);
+  } catch (err) {
+    console.error('Unable to start restaurant:', err);
+    activeShift = false;
+    if (selector) selector.style.display = 'flex';
+    toast('Could not start: ' + (err && err.message ? err.message : 'please reload'));
+  } finally {
+    if (startButton) startButton.disabled = false;
+  }
+}
+document.querySelector('#start').addEventListener('click', startRestaurant);
 
 document.querySelector('#resetSaveBtn').onclick = () => {
   try { localStorage.removeItem(SAVE_KEY); } catch (_) {}
@@ -2300,7 +2332,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) saveG
 addEventListener('resize', () => {
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
-  renderer.setSize(innerWidth, innerHeight);
+  if (renderer && renderer.domElement) renderer.setSize(innerWidth, innerHeight);
   cam();
 });
 </script>
